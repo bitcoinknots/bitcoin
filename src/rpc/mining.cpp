@@ -534,6 +534,10 @@ static RPCHelpMan prioritisetransaction()
         nAmount = request.params[2].getInt<int64_t>();
     }
 
+    if (nAmount < -MAX_MONEY || nAmount > MAX_MONEY) {
+        throw JSONRPCError(RPC_INVALID_PARAMETER, "fee_delta out of range");
+    }
+
     CTxMemPool& mempool = EnsureAnyMemPool(request.context);
 
     // Non-0 fee dust transactions are not allowed for entry, and modification not allowed afterwards
