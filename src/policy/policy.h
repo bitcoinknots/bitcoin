@@ -252,7 +252,7 @@ std::pair<CScript, unsigned int> GetScriptForTransactionInput(CScript prevScript
 /** Per-input result of the static datacarrier count (verified_keys == nullptr), cached so the
  *  post-script recount can reuse the dead-branch part and recompute only the unproven-pubkey part. */
 struct DatacarrierInputCache {
-    size_t first;   //!< unproven-pubkey bytes from the static count (keys recompute this)
+    size_t first;   //!< .first of the static count: unproven-pubkey bytes (keys recompute this) plus any budgeted bytes no key changes
     size_t second;  //!< dead-branch/data bytes; independent of the verified keys, reused as-is
     bool normal;    //!< the per-input script reached DatacarrierBytes's normal return (counted is meaningful)
 };
