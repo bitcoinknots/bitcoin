@@ -500,14 +500,13 @@ static bool IsBPUBHeader(const std::vector<unsigned char>& head)
 size_t BPUBBytes(const CTransaction& tx)
 {
     // Spam can be pushed as the keys of a 1-of-N multisig, since nothing checks the other keys
-    // once the last one signs. Inputs whose witness ends in such a script with the same last key
-    // are joined in input order, taking each key but the last less its first and last bytes, and
-    // counted when the result opens with a known spam header. Keys are taken both as pushes of
-    // any size but OP_0, with N as any opcode valued 0x50 + N, and as compressed keys with OP_N
-    // only, skipping any other input.
+    // once the last one signs. Inputs whose witness script opens with such a multisig, whatever
+    // follows it, and with the same last key are joined in input order, taking each key but the
+    // last less its first and last bytes. Their scripts count when the result, read from any of
+    // them, opens with a known spam header. Keys are pushes of any size but OP_0, with N as any
+    // opcode valued 0x50 + N.
     struct Input {
         std::vector<unsigned char> control, head;
-        bool compressed_keys;
         size_t bytes;
     };
     std::vector<Input> inputs;
@@ -519,19 +518,17 @@ size_t BPUBBytes(const CTransaction& tx)
         CScript::const_iterator it{script.begin()};
         opcodetype opcode;
         if (!script.GetOp(it, opcode) || opcode != OP_1) continue;
-        Input input{{}, {}, true, script.size()};
+        Input input{{}, {}, script.size()};
         size_t keys{0};
         bool parsed;
         while ((parsed = script.GetOp(it, opcode, push_data)) && opcode > OP_0 && opcode <= OP_PUSHDATA4) {
             if (keys++ && input.head.size() < 10 && input.control.size() > 2) {
                 input.head.insert(input.head.end(), input.control.begin() + 1, input.control.begin() + 1 + std::min(10 - input.head.size(), input.control.size() - 2));
             }
-            input.compressed_keys &= push_data.size() == CPubKey::COMPRESSED_SIZE;
             input.control.swap(push_data);
         }
         if (!parsed || keys < 2 || static_cast<size_t>(opcode) != 0x50 + keys) continue;
-        input.compressed_keys &= keys <= 16;
-        if (!script.GetOp(it, opcode) || opcode != OP_CHECKMULTISIG || it != script.end()) continue;
+        if (!script.GetOp(it, opcode) || opcode != OP_CHECKMULTISIG) continue;
         inputs.push_back(std::move(input));
     }
 
@@ -539,16 +536,20 @@ size_t BPUBBytes(const CTransaction& tx)
     size_t bytes{0};
     for (auto stream{inputs.begin()}; stream != inputs.end();) {
         const auto end{std::find_if(stream, inputs.end(), [&](const Input& input) { return input.control != stream->control; })};
-        std::vector<unsigned char> head, compressed_head;
-        size_t stream_bytes{0};
-        for (auto input{stream}; input != end; ++input) {
-            if (head.size() < 10) head.insert(head.end(), input->head.begin(), input->head.end());
-            if (input->compressed_keys && compressed_head.size() < 10) {
-                compressed_head.insert(compressed_head.end(), input->head.begin(), input->head.end());
+        // Only an input that adds bytes opens a header, and each opening stops at 10 bytes, so no
+        // input is read by more than 10 openings.
+        bool found{false};
+        for (auto first{stream}; first != end && !found; ++first) {
+            if (first->head.empty()) continue;
+            std::vector<unsigned char> head;
+            for (auto input{first}; input != end && head.size() < 10; ++input) {
+                head.insert(head.end(), input->head.begin(), input->head.end());
             }
-            stream_bytes += input->bytes;
+            found = IsBPUBHeader(head);
         }
-        if (IsBPUBHeader(head) || IsBPUBHeader(compressed_head)) bytes += stream_bytes;
+        if (found) {
+            for (auto input{stream}; input != end; ++input) bytes += input->bytes;
+        }
         stream = end;
     }
     return bytes;
