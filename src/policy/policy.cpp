@@ -447,6 +447,8 @@ bool AreInputsStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs,
 /** The known-shape and witness-typing checks for one witness input; `kind` says which script the caller established. */
 static bool CheckScriptShape(const CTransaction& tx, unsigned int i, const CScript& prev_spk, scriptshape::Kind kind, const std::string& reason_prefix, std::string& out_reason, const ignore_rejects_type& ignore_rejects)
 {
+    // Off, this check only logs: skip the analysis unless someone reads the log.
+    if (!g_reject_unknown_scripts && !LogAcceptCategory(BCLog::MEMPOOL, BCLog::Level::Debug)) return true;
     const auto revealed{scriptshape::RevealedScript(prev_spk, tx.vin[i])};
     if (!revealed || revealed->kind != kind) return true;
     const scriptshape::Analysis shape{scriptshape::Analyze(revealed->script, revealed->kind, revealed->items, g_unproven_field_allowance)};
@@ -686,7 +688,7 @@ static bool FollowDeadBranches(const CTxIn& txin)
     return ::g_reject_dead_branches && GetSerializeSize(txin.scriptWitness.stack) <= g_script_size_policy_limit;
 }
 
-std::pair<size_t, size_t> DatacarrierBytes(const CTransaction& tx, const CCoinsViewCache& view, const std::vector<VerifiedKeys>* verified_keys, std::vector<DatacarrierInputCache>* input_cache)
+std::pair<size_t, size_t> DatacarrierBytes(const CTransaction& tx, const CCoinsViewCache& view, const std::vector<VerifiedKeys>* verified_keys, std::vector<DatacarrierInputCache>* input_cache, size_t stop_above)
 {
     std::pair<size_t, size_t> ret{0, 0};
     // A set per input or none at all. A partial one is not an observation.
@@ -739,6 +741,8 @@ std::pair<size_t, size_t> DatacarrierBytes(const CTransaction& tx, const CCoinsV
         // stricter of the two, never the sum.
         ret.first += std::max(dcb.first, scriptshape::FieldBudgetBytes(utxo.scriptPubKey, txin, input_keys));
         ret.second += dcb.second;
+        // The rest can only add, and each input can cost a full script analysis.
+        if (ret.first + ret.second > stop_above) return ret;
     }
     if (::g_reject_bpub) ret.second += BPUBBytes(tx);
     for (size_t i{tx.vout.size()}; i; ) {

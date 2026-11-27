@@ -1073,12 +1073,30 @@ bool MemPoolAccept::PreChecks(ATMPArgs& args, Workspace& ws)
         }
     }
 
+    // The input script checks below are the costliest a transaction can ask for before its fee is looked at.
+    // Their counts only add weight, so a fee under the min relay fee on the weight alone fails the min relay
+    // fee check further down whatever they find: refuse it first, so a free transaction cannot make them run.
+    if (ws.m_ptx->version != TRUC_VERSION || m_pool.m_opts.truc_policy != TRUCPolicy::Enforce) {
+        CAmount modified_fee{ws.m_base_fees};
+        double priority_delta{0};
+        m_pool.ApplyDeltas(tx.GetHash(), priority_delta, modified_fee);
+        const int64_t weight_vsize{GetVirtualTransactionSize(tx)};
+        if (modified_fee < m_pool.m_opts.min_relay_feerate.GetFee(weight_vsize) && !args.m_ignore_rejects.count(rejectmsg_lowfee_relay)) {
+            return state.Invalid(TxValidationResult::TX_MEMPOOL_POLICY, "min relay fee not met",
+                                 strprintf("%d < %d", modified_fee, m_pool.m_opts.min_relay_feerate.GetFee(weight_vsize)));
+        }
+    }
+
     if (m_pool.m_opts.require_standard && !AreInputsStandard(tx, m_view, m_pool.m_opts, "bad-txns-input-", reason, ignore_rejects)) {
         return state.Invalid(TxValidationResult::TX_INPUTS_NOT_STANDARD, reason);
     }
 
     if (m_pool.m_opts.datacarrier_fullcount || !m_pool.m_opts.accept_non_std_datacarrier) {
-        const auto dcb = DatacarrierBytes(tx, m_view, /*verified_keys=*/nullptr, &ws.m_carrier_cache);
+        // Stop counting once the transaction is certain to be refused for going past the limit. A transaction that
+        // also carries nonstandard bytes in a later input is then refused as exceeding rather than as nonstandard.
+        const bool refuse_exceeded{m_pool.m_opts.datacarrier_fullcount && !ignore_rejects.count("txn-datacarrier-exceeded")};
+        const size_t stop_above{refuse_exceeded ? m_pool.m_opts.max_datacarrier_bytes.value_or(0) : std::numeric_limits<size_t>::max()};
+        const auto dcb = DatacarrierBytes(tx, m_view, /*verified_keys=*/nullptr, &ws.m_carrier_cache, stop_above);
         if (dcb.second > 0 && !(m_pool.m_opts.accept_non_std_datacarrier || ignore_rejects.count("txn-datacarrier-nonstandard"))) {
             return state.Invalid(TxValidationResult::TX_NOT_STANDARD, "txn-datacarrier-nonstandard");
         }

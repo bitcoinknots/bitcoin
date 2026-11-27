@@ -61,6 +61,7 @@ FUND = 100_000
 FEE = 20_000
 UNKNOWN = "bad-witness-script-unknown"
 EXCEEDED = "txn-datacarrier-exceeded"
+LOWFEE = "min relay fee not met"
 
 
 def fake_key(i):
@@ -208,6 +209,15 @@ class ScriptWhitelistTest(BitcoinTestFramework):
         # ten fake keys behind a dropped item: #422 lets ten unproven keys through, so with the policy off it relays
         ten_fakes = CScript([OP_DROP, OP_1] + [fake_key(i) for i in range(10)] + [pk1, 11, OP_CHECKMULTISIG])
         self.check("unknown 1-of-11 carrier", self.p2wsh_tx(ten_fakes, lambda h: [b"", ecdsa(k1, h), b"\x01"]), [UNKNOWN, None, UNKNOWN])
+
+        self.log.info("A fee under the min relay fee is refused before the input scripts are analyzed")
+        free = self.p2wsh_tx(ten_fakes, lambda h: [b"", ecdsa(k1, h), b"\x01"], fee=0)
+        self.check("unknown 1-of-11 carrier, no fee", free, [LOWFEE, LOWFEE, LOWFEE])
+        # a fee delta lifts the early check as it does the later one, and the scripts are then analyzed
+        free.rehash()
+        for node in self.nodes:
+            node.prioritisetransaction(free.hash, 0, FEE)
+        self.check("unknown 1-of-11 carrier, no fee, prioritised", free, [UNKNOWN, None, UNKNOWN])
 
         self.log.info("A dead branch holding data: refused as unknown; node 1 relays it and logs the shape")
         dead = CScript([OP_1, OP_NOTIF, b"\xaa" * 80, OP_ENDIF, OP_1])

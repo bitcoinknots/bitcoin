@@ -4,17 +4,24 @@
 
 #include <policy/scriptshape.h>
 
+#include <crypto/common.h>
+#include <crypto/sha256.h>
 #include <policy/settings.h>
 #include <primitives/transaction.h>
+#include <random.h>
 #include <script/interpreter.h>
 #include <script/miniscript.h>
 #include <script/script.h>
 #include <script/solver.h>
 #include <span.h>
+#include <sync.h>
+#include <uint256.h>
 
 #include <algorithm>
+#include <optional>
 #include <set>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace scriptshape {
@@ -577,6 +584,44 @@ Match Classify(const Ops& ops, Kind kind, int depth)
     return MatchBranches(ops, kind, depth);
 }
 
+/**
+ * A shape depends only on the script and its kind, and policy asks for each input's several times per transaction
+ * (the standardness check, the datacarrier count before and after the scripts run, the fee weight), while the inputs
+ * of one transaction often share a script. Recent shapes are kept so each script is classified once. When full the
+ * cache is emptied, so a flood of distinct scripts costs what it did without it.
+ */
+class ShapeCache
+{
+    static constexpr size_t MAX_ENTRIES{4096};
+    struct Hasher {
+        size_t operator()(const uint256& h) const { return ReadLE64(h.begin()); }
+    };
+    Mutex m_mutex;
+    std::unordered_map<uint256, Match, Hasher> m_shapes GUARDED_BY(m_mutex);
+    //! Secret per process, so nobody can choose scripts that share a bucket of the map.
+    std::optional<uint256> m_salt GUARDED_BY(m_mutex);
+
+public:
+    Match Get(const CScript& script, Kind kind, const Ops& ops) EXCLUSIVE_LOCKS_REQUIRED(!m_mutex)
+    {
+        uint256 key;
+        const unsigned char k{static_cast<unsigned char>(kind)};
+        {
+            LOCK(m_mutex);
+            if (!m_salt) m_salt = GetRandHash();
+            CSHA256().Write(m_salt->begin(), m_salt->size()).Write(&k, 1).Write(script.data(), script.size()).Finalize(key.begin());
+            if (const auto it{m_shapes.find(key)}; it != m_shapes.end()) return it->second;
+        }
+        Match m{Classify(ops, kind, 0)};
+        LOCK(m_mutex);
+        if (m_shapes.size() >= MAX_ENTRIES) m_shapes.clear();
+        m_shapes.emplace(key, m);
+        return m;
+    }
+};
+
+ShapeCache g_shape_cache;
+
 //! OP_IF's test of a stack item: not empty, not all zero bytes and not negative zero.
 bool CastToBool(const std::vector<unsigned char>& item)
 {
@@ -617,7 +662,7 @@ Analysis Analyze(const CScript& script, Kind kind, const std::vector<std::vector
         a.shape = "malformed";
         return a;
     }
-    const Match m{Classify(ops, kind, 0)};
+    const Match m{g_shape_cache.Get(script, kind, ops)};
     a.known = !m.shape.empty();
     a.shape = a.known ? m.shape : "unknown";
     // the anchor and the bare timelock are spent with nothing

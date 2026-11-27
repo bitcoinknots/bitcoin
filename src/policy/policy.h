@@ -267,8 +267,11 @@ struct DatacarrierInputCache {
  *                            count). With verified_keys set and a cache that matches the inputs, the
  *                            cached dead-branch count is reused and only the unproven-pubkey part is
  *                            recomputed, skipping the dead-branch scan. nullptr disables both.
+ * @param[in]  stop_above     Return as soon as the count passes this, without reading the rest of the
+ *                            transaction, for a caller that refuses anything over it: the count only
+ *                            grows, so the refusal stands. The result is then a partial count.
  */
-std::pair<size_t, size_t> DatacarrierBytes(const CTransaction& tx, const CCoinsViewCache& view, const std::vector<VerifiedKeys>* verified_keys = nullptr, std::vector<DatacarrierInputCache>* input_cache = nullptr);
+std::pair<size_t, size_t> DatacarrierBytes(const CTransaction& tx, const CCoinsViewCache& view, const std::vector<VerifiedKeys>* verified_keys = nullptr, std::vector<DatacarrierInputCache>* input_cache = nullptr, size_t stop_above = std::numeric_limits<size_t>::max());
 
 int32_t CalculateExtraTxWeight(const CTransaction& tx, const CCoinsViewCache& view, const unsigned int weight_per_data_byte);
 
