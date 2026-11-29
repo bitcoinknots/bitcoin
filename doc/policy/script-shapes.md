@@ -43,7 +43,10 @@ A revealed script is known when it is one of:
 - **Tapscript thresholds** written with `OP_GREATERTHANOREQUAL` instead of `OP_NUMEQUAL`.
 - **Contract templates** seen on the network: the BOLT-3 scripts (to_local, anchor, offered and
   received HTLCs with and without anchors), Phoenix swap-in, Boltz submarine swaps and their
-  variants, two further swap scripts, a four-path VHTLC, a selector-prefixed federation, a
+  variants (the claim checks a HASH160 or a SHA256 preimage, behind a `SIZE 32` guard), BIP 199
+  HTLCs (a SHA256 or HASH160 preimage, a CLTV or CSV refund), the HTLC that checks the signature
+  first and then picks its path by the key's hash (`OP_TUCK OP_CHECKSIGVERIFY OP_HASH160 ...`),
+  two further swap scripts, a four-path VHTLC, a selector-prefixed federation, a
   custodial index-switch script, the Rootstock PowPeg script with its optional Flyover prefix,
   the Liquid federation layout, a two-key leaf ending in a short tag, the LND taproot revocation
   leaf (`<local_key> OP_DROP <revocation_key> OP_CHECKSIG`), and the `OP_TRUE` anchor or a bare

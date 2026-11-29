@@ -572,12 +572,12 @@ BOOST_AUTO_TEST_CASE(spam_shapes_unknown)
 
 BOOST_AUTO_TEST_CASE(unknown_shapes_are_charged)
 {
-    // BIP 199 HTLC with HASH160, not on the list. Its claim proves the key hash with the key that signs; the
-    // preimage proves nothing, since nothing in an unknown shape says which field it matches: one 20-byte field
-    // is charged, and its 17 bytes of opcodes and the timelock fit the free script bytes.
+    // BIP 199 HTLC checking a RIPEMD160 preimage, not on the list. Its claim proves the key hash with the key that
+    // signs; the preimage proves nothing, since nothing in an unknown shape says which field it matches: one 20-byte
+    // field is charged, and its 17 bytes of opcodes and the timelock fit the free script bytes.
     const Item key{Key33(1)}, secret(32, 0x24);
     CScript htlc;
-    htlc << OP_IF << OP_HASH160 << Hash20(1) << OP_EQUALVERIFY << OP_DUP << OP_HASH160 << Hash20(2) << OP_ELSE << 10
+    htlc << OP_IF << OP_RIPEMD160 << Hash20(1) << OP_EQUALVERIFY << OP_DUP << OP_HASH160 << Hash20(2) << OP_ELSE << 10
          << OP_CHECKSEQUENCEVERIFY << OP_DROP << OP_DUP << OP_HASH160 << Hash20(3) << OP_ENDIF << OP_EQUALVERIFY << OP_CHECKSIG;
     const VerifiedKeys signer{WithSigs({key}, {Der()})};
     Analysis a{Analyze(htlc, Kind::P2WSH, {Der(), key, secret, Item{1}}, 5, &signer)};
@@ -725,6 +725,167 @@ BOOST_AUTO_TEST_CASE(unknown_shapes_are_charged)
     a = Analyze(liana, Kind::P2WSH, {Der(), Key33(2), Item{}}, 5);
     BOOST_CHECK(a.known);
     BOOST_CHECK_EQUAL(a.data_bytes, 0U);
+}
+
+// The swap and HTLC layouts users have on the network that no template covered: the Boltz-form swap with a SHA256
+// preimage and the TUCK layout, both from mainnet, and the BIP 199 HTLC with a HASH160 preimage.
+BOOST_AUTO_TEST_CASE(swap_htlc_templates)
+{
+    const auto script_of = [](const std::string& hex) {
+        const auto bytes{ParseHex(hex)};
+        return CScript(bytes.begin(), bytes.end());
+    };
+    // Mainnet 0a15095b35b9, 976a14b5739e and 3283ec393b83, P2WSH:
+    // SIZE 32 EQUAL IF SHA256 <32> EQUALVERIFY <key> ELSE DROP <n> CLTV DROP <key> ENDIF CHECKSIG
+    const CScript boltz{script_of("8201208763a820b97df9868e91fa46237b2819a27834ceb901462c9ba05a5a09bc09cacf9a8852882102cae0918e9946b9b1bdc47408a41fa33bdb1429ec5fa8b61a623de23929c92aff677503f2de0eb17521030086a6179feaa77ce81c5c0d0c6d829805ba00460330439e383288543fca21a668ac")};
+    // Mainnet 111bc4efd991, P2SH:
+    // TUCK CHECKSIGVERIFY HASH160 DUP <20> EQUAL IF DROP <n> CLTV ELSE <20> EQUALVERIFY HASH160 <20> EQUAL ENDIF
+    const CScript tuck{script_of("7dada976142bbfc573b03aa0c28762c7493163d9d63c4ea60987637504257ca36ab1671424535cd375ae8fbdb6cfc329a5b486856710ebba88a91469042cccf202ab168e16481f5fde165f3dc27ef68768")};
+    const Item preimage(32, 0x24);
+
+    for (const Kind kind : {Kind::P2WSH, Kind::P2SH}) {
+        // Boltz-form swap: claim with the signature and the preimage, refund with the signature and an empty item
+        Analysis a{Analyze(boltz, kind, {Der(), preimage}, DEFAULT_UNPROVEN_FIELD_ALLOWANCE)};
+        BOOST_CHECK(a.known);
+        BOOST_CHECK_EQUAL(a.shape, "boltz-swap-sha256");
+        BOOST_CHECK(a.items_typed);
+        BOOST_CHECK_EQUAL(a.data_bytes, 0U);
+        a = Analyze(boltz, kind, {Der(), Item{}}, DEFAULT_UNPROVEN_FIELD_ALLOWANCE);
+        BOOST_CHECK(a.known);
+        BOOST_CHECK_EQUAL(a.data_bytes, 0U);
+        // The field budget is the one every known shape has: three fields (two keys and the hash), one signature
+        // proves one and the preimage the hash, so the key that did not sign is the one unproven field, 33 bytes with
+        // no allowance. On the refund path the preimage is missing and two fields are unproven.
+        a = Analyze(boltz, kind, {Der(), preimage}, 0);
+        BOOST_CHECK(a.known);
+        BOOST_CHECK_EQUAL(a.data_bytes, 33U);
+        a = Analyze(boltz, kind, {Der(), Item{}}, 0);
+        BOOST_CHECK_EQUAL(a.data_bytes, 66U);
+        // Its SIZE 32 guard makes the preimage exactly 32 bytes, inside the free witness bytes. The one extra item the
+        // guard would refuse in a spend is charged here as any witness bytes are: 100 bytes, 34 past the free 66.
+        a = Analyze(boltz, kind, {Der(), Item(100, 0x24)}, DEFAULT_UNPROVEN_FIELD_ALLOWANCE);
+        BOOST_CHECK(a.known);
+        BOOST_CHECK_EQUAL(a.data_bytes, 100U - MAX_FREE_WITNESS_BYTES);
+
+        // TUCK layout: claim with the preimage, the signature and the key, refund with the signature and the key
+        a = Analyze(tuck, kind, {preimage, Der(), Key33(1)}, DEFAULT_UNPROVEN_FIELD_ALLOWANCE);
+        BOOST_CHECK(a.known);
+        BOOST_CHECK_EQUAL(a.shape, "tuck-hash-swap");
+        BOOST_CHECK(a.items_typed);
+        BOOST_CHECK_EQUAL(a.data_bytes, 0U);
+        a = Analyze(tuck, kind, {Der(), Key33(1)}, DEFAULT_UNPROVEN_FIELD_ALLOWANCE);
+        BOOST_CHECK(a.known);
+        BOOST_CHECK_EQUAL(a.data_bytes, 0U);
+        // No allowance: the signature, the key and the preimage prove the three hashes of a claim; a refund leaves one.
+        a = Analyze(tuck, kind, {preimage, Der(), Key33(1)}, 0);
+        BOOST_CHECK_EQUAL(a.data_bytes, 0U);
+        a = Analyze(tuck, kind, {Der(), Key33(1)}, 0);
+        BOOST_CHECK_EQUAL(a.data_bytes, 20U);
+        // The preimage is not size-checked by a HASH160 compare, so a long one is witness bytes: 65 + 33 past the
+        // free 66; one the item types do not allow makes the witness refused as well, and its bytes are charged.
+        a = Analyze(tuck, kind, {Item(65, 0x24), Der(), Key33(1)}, DEFAULT_UNPROVEN_FIELD_ALLOWANCE);
+        BOOST_CHECK(a.known);
+        BOOST_CHECK(a.items_typed);
+        BOOST_CHECK_EQUAL(a.data_bytes, 65U + 33U - MAX_FREE_WITNESS_BYTES);
+        a = Analyze(tuck, kind, {Item(500, 0x24), Der(), Key33(1)}, DEFAULT_UNPROVEN_FIELD_ALLOWANCE);
+        BOOST_CHECK(a.known);
+        BOOST_CHECK(!a.items_typed);
+        BOOST_CHECK_EQUAL(a.data_bytes, 500U + 33U - MAX_FREE_WITNESS_BYTES);
+    }
+
+    // BIP 199 HTLC, SHA256 and HASH160, with a CLTV or CSV refund: claim <sig> <key> <preimage> 1, refund <sig> <key> 0
+    const auto htlc{[](opcodetype hash_op, const Item& hash, opcodetype lock_op) {
+        CScript s;
+        s << OP_IF << hash_op << hash << OP_EQUALVERIFY << OP_DUP << OP_HASH160 << Hash20(1) << OP_ELSE << 10 << lock_op
+          << OP_DROP << OP_DUP << OP_HASH160 << Hash20(2) << OP_ENDIF << OP_EQUALVERIFY << OP_CHECKSIG;
+        return s;
+    }};
+    for (const Kind kind : {Kind::P2WSH, Kind::P2SH}) {
+        for (const auto& [hash_op, hash] : {std::pair{OP_SHA256, Hash32(3)}, std::pair{OP_HASH160, Hash20(3)}}) {
+            for (const opcodetype lock_op : {OP_CHECKLOCKTIMEVERIFY, OP_CHECKSEQUENCEVERIFY}) {
+                const CScript s{htlc(hash_op, hash, lock_op)};
+                const std::string label{strprintf("%s %s", GetOpName(hash_op), GetOpName(lock_op))};
+                Analysis a{Analyze(s, kind, {Der(), Key33(1), preimage, Item{1}}, DEFAULT_UNPROVEN_FIELD_ALLOWANCE)};
+                BOOST_CHECK_MESSAGE(a.known, label << " claim " << a.shape);
+                BOOST_CHECK_MESSAGE(a.items_typed, label);
+                BOOST_CHECK_EQUAL(a.data_bytes, 0U);
+                a = Analyze(s, kind, {Der(), Key33(2), Item{}}, DEFAULT_UNPROVEN_FIELD_ALLOWANCE);
+                BOOST_CHECK_MESSAGE(a.known, label << " refund " << a.shape);
+                BOOST_CHECK_EQUAL(a.data_bytes, 0U);
+                // A 65-byte preimage is a witness item like any other: the free 66 bytes take it, with the key too in P2SH,
+                // where it is not credited as the key that signed (98 bytes, 32 past the free 66), and 100 bytes of
+                // preimage are charged past them in either.
+                a = Analyze(s, kind, {Der(), Key33(1), Item(65, 0x24), Item{1}}, DEFAULT_UNPROVEN_FIELD_ALLOWANCE);
+                BOOST_CHECK_MESSAGE(a.known, label);
+                BOOST_CHECK_EQUAL(a.data_bytes, kind == Kind::P2WSH ? 0U : 65U + 33U - MAX_FREE_WITNESS_BYTES);
+                a = Analyze(s, kind, {Der(), Key33(1), Item(100, 0x24), Item{1}}, DEFAULT_UNPROVEN_FIELD_ALLOWANCE);
+                BOOST_CHECK_MESSAGE(a.known, label);
+                BOOST_CHECK(!a.items_typed);
+                BOOST_CHECK_EQUAL(a.data_bytes, kind == Kind::P2WSH ? 100U - MAX_FREE_WITNESS_BYTES : 100U + 33U - MAX_FREE_WITNESS_BYTES);
+            }
+        }
+    }
+
+    // Near misses stay unknown.
+    const auto unknown{[&](const CScript& s, const std::string& what) {
+        for (const Kind kind : {Kind::P2WSH, Kind::P2SH}) {
+            const Analysis a{Analyze(s, kind, {Der(), preimage}, DEFAULT_UNPROVEN_FIELD_ALLOWANCE)};
+            BOOST_CHECK_MESSAGE(!a.known, what << " is known as " << a.shape);
+        }
+    }};
+    const auto boltz_like{[](opcodetype hash_op, const Item& hash, bool swapped, bool extra_push, opcodetype verify_op = OP_EQUALVERIFY) {
+        CScript s;
+        s << OP_SIZE << 32 << OP_EQUAL << OP_IF;
+        if (swapped) {
+            s << OP_DROP << 500000 << OP_CHECKLOCKTIMEVERIFY << OP_DROP << Key33(2) << OP_ELSE << hash_op << hash << verify_op << Key33(1);
+        } else {
+            s << hash_op << hash << verify_op << Key33(1) << OP_ELSE << OP_DROP << 500000 << OP_CHECKLOCKTIMEVERIFY << OP_DROP << Key33(2);
+        }
+        s << OP_ENDIF;
+        if (extra_push) s << Hash20(9) << OP_DROP;
+        s << OP_CHECKSIG;
+        return s;
+    }};
+    // the template as built here is known; each change below is not
+    BOOST_CHECK(Analyze(boltz_like(OP_SHA256, Hash32(3), false, false), Kind::P2WSH, {Der(), preimage}, 5).known);
+    unknown(boltz_like(OP_SHA256, Hash32(3), true, false), "Boltz swap with its branches swapped");
+    unknown(boltz_like(OP_SHA256, Hash32(3), false, true), "Boltz swap with an extra push");
+    unknown(boltz_like(OP_SHA256, Hash20(3), false, false), "Boltz swap with a 20-byte SHA256 hash");
+    unknown(boltz_like(OP_SHA256, Hash32(3), false, false, OP_EQUAL), "Boltz swap with EQUAL after the hash");
+    unknown(boltz_like(OP_SHA256, Hash32(3), false, false, OP_VERIFY), "Boltz swap with VERIFY after the hash");
+    unknown(boltz_like(OP_HASH256, Hash32(3), false, false), "Boltz swap with HASH256");
+    {
+        // the TUCK layout with one more field, a changed opcode, a missing opcode, a 21-byte hash
+        const auto tuck_like{[](opcodetype first, const Item& hash_a, bool dup, bool extra_push) {
+            CScript s;
+            s << OP_TUCK << first << OP_HASH160;
+            if (dup) s << OP_DUP;
+            s << hash_a << OP_EQUAL << OP_IF << OP_DROP << 500000 << OP_CHECKLOCKTIMEVERIFY << OP_ELSE << Hash20(2) << OP_EQUALVERIFY
+              << OP_HASH160 << Hash20(3) << OP_EQUAL << OP_ENDIF;
+            if (extra_push) s << Key33(1) << OP_DROP;
+            return s;
+        }};
+        BOOST_CHECK(Analyze(tuck_like(OP_CHECKSIGVERIFY, Hash20(1), true, false), Kind::P2WSH, {preimage, Der(), Key33(1)}, 5).known);
+        unknown(tuck_like(OP_CHECKSIG, Hash20(1), true, false), "TUCK layout with CHECKSIG");
+        unknown(tuck_like(OP_CHECKSIGVERIFY, Hash20(1), false, false), "TUCK layout without the DUP");
+        unknown(tuck_like(OP_CHECKSIGVERIFY, Item(21, 1), true, false), "TUCK layout with a 21-byte hash");
+        unknown(tuck_like(OP_CHECKSIGVERIFY, Hash20(1), true, true), "TUCK layout with an extra push");
+    }
+    {
+        // the BIP 199 HTLC with an extra push, a 21-byte hash, no DUP, the branches swapped
+        CScript extra{htlc(OP_HASH160, Hash20(3), OP_CHECKLOCKTIMEVERIFY)};
+        extra << Hash20(9) << OP_DROP;
+        unknown(extra, "HASH160 HTLC with a trailing push");
+        unknown(htlc(OP_HASH160, Item(21, 3), OP_CHECKLOCKTIMEVERIFY), "HASH160 HTLC with a 21-byte hash");
+        CScript no_dup;
+        no_dup << OP_IF << OP_HASH160 << Hash20(3) << OP_EQUALVERIFY << OP_HASH160 << Hash20(1) << OP_ELSE << 10 << OP_CHECKLOCKTIMEVERIFY << OP_DROP
+               << OP_DUP << OP_HASH160 << Hash20(2) << OP_ENDIF << OP_EQUALVERIFY << OP_CHECKSIG;
+        unknown(no_dup, "HASH160 HTLC without a DUP");
+        CScript swapped;
+        swapped << OP_IF << 10 << OP_CHECKLOCKTIMEVERIFY << OP_DROP << OP_DUP << OP_HASH160 << Hash20(2) << OP_ELSE << OP_HASH160 << Hash20(3)
+                << OP_EQUALVERIFY << OP_DUP << OP_HASH160 << Hash20(1) << OP_ENDIF << OP_EQUALVERIFY << OP_CHECKSIG;
+        unknown(swapped, "HASH160 HTLC with its branches swapped");
+    }
 }
 
 BOOST_AUTO_TEST_CASE(ark_and_generic_rules)

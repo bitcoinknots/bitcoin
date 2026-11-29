@@ -38,6 +38,7 @@ from test_framework.script import (
     OP_IFDUP,
     OP_NOTIF,
     OP_NUMEQUAL,
+    OP_RIPEMD160,
     OP_SHA256,
     OP_SIZE,
     OP_SWAP,
@@ -48,6 +49,7 @@ from test_framework.script import (
     SegwitV0SignatureHash,
     TaprootSignatureHash,
     hash160,
+    ripemd160,
     taproot_construct,
 )
 from test_framework.script_util import script_to_p2sh_script, script_to_p2wsh_script
@@ -198,11 +200,11 @@ class ScriptWhitelistTest(BitcoinTestFramework):
         self.check("dummy-push fallback", self.p2wsh_tx(fallback, lambda h: [b"", ecdsa(k1, h)] + dummies), [UNKNOWN, EXCEEDED, UNKNOWN])
 
         self.log.info("An unknown shape relays where the policy is off (node 1)")
-        # BIP 199 HTLC with HASH160, not on the list
+        # BIP 199 HTLC with RIPEMD160, not on the list
         secret = b"\x24" * 32
-        htlc = CScript([OP_IF, OP_HASH160, hash160(secret), OP_EQUALVERIFY, OP_DUP, OP_HASH160, hash160(pk1), OP_ELSE, 10,
+        htlc = CScript([OP_IF, OP_RIPEMD160, ripemd160(secret), OP_EQUALVERIFY, OP_DUP, OP_HASH160, hash160(pk1), OP_ELSE, 10,
                         OP_CHECKSEQUENCEVERIFY, OP_DROP, OP_DUP, OP_HASH160, hash160(pk2), OP_ENDIF, OP_EQUALVERIFY, OP_CHECKSIG])
-        self.check("BIP 199 HASH160 HTLC claim", self.p2wsh_tx(htlc, lambda h: [ecdsa(k1, h), pk1, secret, b"\x01"]), [UNKNOWN, None, UNKNOWN])
+        self.check("BIP 199 RIPEMD160 HTLC claim", self.p2wsh_tx(htlc, lambda h: [ecdsa(k1, h), pk1, secret, b"\x01"]), [UNKNOWN, None, UNKNOWN])
         # ten fake keys behind a dropped item: #422 lets ten unproven keys through, so with the policy off it relays
         ten_fakes = CScript([OP_DROP, OP_1] + [fake_key(i) for i in range(10)] + [pk1, 11, OP_CHECKMULTISIG])
         self.check("unknown 1-of-11 carrier", self.p2wsh_tx(ten_fakes, lambda h: [b"", ecdsa(k1, h), b"\x01"]), [UNKNOWN, None, UNKNOWN])
