@@ -863,10 +863,6 @@ void InitParameterInteraction(ArgsManager& args)
     g_pcp_warn_for_unauthorized = args.GetBoolArg("-natpmp", false);
 
     if (args.GetBoolArg("-corepolicy", DEFAULT_COREPOLICY)) {
-        args.SoftSetArg("-incrementalrelayfee", FormatMoney(CORE_INCREMENTAL_RELAY_FEE));
-        if (!args.IsArgSet("-minrelaytxfee")) {
-            args.ForceSetArg("-minrelaytxfee", FormatMoney(std::max(ParseMoney(args.GetArg("-incrementalrelayfee", "")).value_or(0), CORE_INCREMENTAL_RELAY_FEE)));
-        }
         args.SoftSetArg("-blockmintxfee", "0.00000001");
         args.SoftSetArg("-acceptnonstddatacarrier", "1");
         args.SoftSetArg("-blockreconstructionextratxn", "100");
