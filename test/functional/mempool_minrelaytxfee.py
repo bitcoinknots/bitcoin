@@ -2,7 +2,7 @@
 # Copyright (c) 2026 The Bitcoin Knots developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
-"""Test the default -minrelaytxfee and -incrementalrelayfee (0.1 sat/vB)
+"""Test the default -minrelaytxfee, -incrementalrelayfee and -blockmintxfee (0.1 sat/vB)
 
 Every node runs Knots policy defaults: -corepolicy=0 undoes the -corepolicy the
 test framework adds, which would lower -blockmintxfee and accept non-standard
@@ -10,6 +10,7 @@ datacarriers.
 """
 from decimal import Decimal
 
+from test_framework.blocktools import NORMAL_GBT_REQUEST_PARAMS
 from test_framework.mempool_util import (
     DEFAULT_INCREMENTAL_RELAY_FEE,
     DEFAULT_MIN_RELAY_TX_FEE,
@@ -49,7 +50,8 @@ class MinRelayTxFeeTest(BitcoinTestFramework):
         self.noban_tx_relay = True  # relay immediately
         self.extra_args = [
             ["-corepolicy=0"],
-            ["-corepolicy=0"],
+            # A miner who keeps the previous template floor
+            ["-corepolicy=0", f"-blockmintxfee={OLD_FLOOR / COIN:.8f}"],
             # A node whose operator keeps the previous floor
             ["-corepolicy=0", f"-minrelaytxfee={OLD_FLOOR / COIN:.8f}", f"-incrementalrelayfee={OLD_FLOOR / COIN:.8f}"],
         ]
@@ -122,15 +124,20 @@ class MinRelayTxFeeTest(BitcoinTestFramework):
         assert_equal(old_floor.getrawmempool(), [paying_old_floor["txid"]])
         self.generate(default, 1)
 
-        self.log.info("Block templates keep their own floor (-blockmintxfee)")
-        unmined = self.wallet.send_self_transfer(from_node=default, fee_rate=Decimal(DEFAULT_MIN_RELAY_TX_FEE) / COIN, confirmed_only=True)
-        self.sync_mempools([default, peer])
+        self.log.info("Block templates use the same floor, unless -blockmintxfee is set higher")
+        low = self.wallet.send_self_transfer(from_node=default, fee_rate=Decimal(DEFAULT_MIN_RELAY_TX_FEE) / COIN, confirmed_only=True)
         mined = self.wallet.send_self_transfer(from_node=default, fee_rate=Decimal(OLD_FLOOR) / COIN, confirmed_only=True)
+        self.sync_mempools([default, peer])
         # old_floor never has the 0.1 sat/vB transaction, so only blocks are synced from here on
-        block = default.getblock(self.generate(default, 1, sync_fun=self.sync_blocks)[0])
+        block = peer.getblock(self.generate(peer, 1, sync_fun=self.sync_blocks)[0])
         assert mined["txid"] in block["tx"]
-        assert unmined["txid"] not in block["tx"]
-        assert unmined["txid"] in default.getrawmempool()
+        assert low["txid"] not in block["tx"]
+        # One satoshi under the floor keeps it out of a default template too
+        default.prioritisetransaction(txid=low["txid"], fee_delta=-1)
+        assert low["txid"] not in [tx["txid"] for tx in default.getblocktemplate(NORMAL_GBT_REQUEST_PARAMS)["transactions"]]
+        default.prioritisetransaction(txid=low["txid"], fee_delta=1)
+        block = default.getblock(self.generate(default, 1, sync_fun=self.sync_blocks)[0])
+        assert low["txid"] in block["tx"]
 
         self.log.info("What a transaction pays does not change what it is: an inscription is rejected at any feerate")
         envelope = CScript([OP_0, OP_IF, b"ord", OP_1, b"text/plain", OP_0, b"\xab" * 10, OP_ENDIF, OP_1])
