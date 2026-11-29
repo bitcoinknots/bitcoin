@@ -66,6 +66,24 @@ static constexpr unsigned int DEFAULT_BYTES_PER_SIGOP_STRICT{20};
 static constexpr unsigned int DEFAULT_WEIGHT_PER_DATA_BYTE{4};
 /** Default for -rejectdeadbranches */
 static constexpr bool DEFAULT_REJECT_DEAD_BRANCHES{true};
+/** Default for -rejectunprovenkeys */
+static constexpr bool DEFAULT_REJECT_UNPROVEN_KEYS{true};
+/**
+ * Unproven multisig keys a script may leave before the rest add up over the transaction's inputs. From
+ * block 961640 to 983836 no real script that the count within a script lets through left more than 10: a
+ * vault whose 2-of-3 has a timelocked 2-of-3 and a 3-of-6 behind it (blocks 966515 and 980198), spent one or
+ * two inputs to a transaction. Liquid's 11-of-15 with its 2-of-3 recovery leaves 7 and is batched (34 inputs
+ * in one sweep at block 962007), so the floor is 7 and such batches add nothing.
+ */
+static constexpr size_t UNPROVEN_KEYS_PER_SCRIPT{7};
+/**
+ * Unproven keys past UNPROVEN_KEYS_PER_SCRIPT that a transaction may leave over all its inputs before the
+ * rest count as data carrier bytes, a compressed key's 33 bytes each. However the inputs share them, 16
+ * count nothing. From block 961640 to 983836 only fake-key data and a Liquid emergency spend (block 963410,
+ * refused by the count within a script) left more than 8, then 8 at block 962380 (eight 5-of-9 inputs
+ * with a 3-of-4 recovery, ab26dd160a160ffa291e3f4f0c14edbfb186947584c90a639119a2b2c893913e), so twice that.
+ */
+static constexpr size_t MAX_UNPROVEN_KEYS_PER_TX{16};
 /** Default for -rejecttokens */
 static constexpr bool DEFAULT_REJECT_TOKENS{true};
 /** Default for -subdustfeepenalty */
@@ -255,6 +273,7 @@ struct DatacarrierInputCache {
     size_t first;   //!< unproven-pubkey bytes from the static count (keys recompute this)
     size_t second;  //!< dead-branch/data bytes; independent of the verified keys, reused as-is
     bool normal;    //!< the per-input script reached DatacarrierBytes's normal return (counted is meaningful)
+    size_t unproven_keys;  //!< multisig keys the static count leaves unproven past UNPROVEN_KEYS_PER_SCRIPT
 };
 
 /**

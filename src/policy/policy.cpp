@@ -36,6 +36,7 @@
 
 unsigned int g_script_size_policy_limit{DEFAULT_SCRIPT_SIZE_POLICY_LIMIT};
 bool g_reject_dead_branches{DEFAULT_REJECT_DEAD_BRANCHES};
+bool g_reject_unproven_keys{DEFAULT_REJECT_UNPROVEN_KEYS};
 
 CAmount GetDustThreshold(const CTxOut& txout, const CFeeRate& dustRelayFeeIn)
 {
@@ -646,6 +647,21 @@ static bool FollowDeadBranches(const CTxIn& txin)
     return ::g_reject_dead_branches && GetSerializeSize(txin.scriptWitness.stack) <= g_script_size_policy_limit;
 }
 
+/**
+ * The unproven keys of one input's script past UNPROVEN_KEYS_PER_SCRIPT, for -rejectunprovenkeys, from the
+ * counts CScript::DatacarrierBytes reports for it: key pushes less the keys a signature check can prove, or,
+ * once the scripts have run (verified), the larger of that and the keys no verified signature vouches for.
+ * A file spread over many multisig inputs leaves keys unproven in every one of them, where a real spend
+ * leaves few: from block 961640 to 983836 the real scripts the count within a script lets through that left
+ * more than 7 (a vault with recovery paths, a 5-of-9 with a 3-of-4 recovery) came at most eight to a transaction.
+ */
+static size_t UnprovenKeysPastFloor(const UnprovenPubkeys& count, const bool verified)
+{
+    const size_t static_keys{count.pubkeys > count.provable ? count.pubkeys - count.provable : 0};
+    const size_t keys{verified ? std::max(static_keys, count.unverified_keys) : static_keys};
+    return keys > UNPROVEN_KEYS_PER_SCRIPT ? keys - UNPROVEN_KEYS_PER_SCRIPT : 0;
+}
+
 std::pair<size_t, size_t> DatacarrierBytes(const CTransaction& tx, const CCoinsViewCache& view, const std::vector<VerifiedKeys>* verified_keys, std::vector<DatacarrierInputCache>* input_cache)
 {
     std::pair<size_t, size_t> ret{0, 0};
@@ -661,6 +677,8 @@ std::pair<size_t, size_t> DatacarrierBytes(const CTransaction& tx, const CCoinsV
         input_cache->clear();
         input_cache->reserve(tx.vin.size());
     }
+    // Unproven keys past each script's UNPROVEN_KEYS_PER_SCRIPT, over all inputs
+    size_t unproven_keys{0};
 
     for (size_t i{0}; i < tx.vin.size(); ++i) {
         const CTxIn& txin = tx.vin[i];
@@ -673,10 +691,17 @@ std::pair<size_t, size_t> DatacarrierBytes(const CTransaction& tx, const CCoinsV
         // the static count unchanged, byte for byte.
         const VerifiedKeys* input_keys{(verified_keys && consensus_weight_per_byte == 1) ? &(*verified_keys)[i] : nullptr};
         std::pair<size_t, size_t> dcb;
+        // The counts behind the unproven-pubkey part, as the count below reports them, and from them the
+        // input's unproven keys past UNPROVEN_KEYS_PER_SCRIPT. An early return (OPNet data, an invalid or
+        // unbalanced script, an OP_RETURN) reports no counts, so it adds no keys. P2WPKH and key path spends
+        // come back as an empty script; P2PKH as its scriptSig, one key and no signature check, adds none.
+        UnprovenPubkeys count;
+        size_t past_floor{0};
         if (populate) {
             bool normal{false};
-            dcb = script.DatacarrierBytes(0, &txin.scriptWitness, FollowDeadBranches(txin), /*verified_keys=*/nullptr, &normal);
-            input_cache->push_back({dcb.first, dcb.second, normal});
+            dcb = script.DatacarrierBytes(0, &txin.scriptWitness, FollowDeadBranches(txin), /*verified_keys=*/nullptr, &normal, &count);
+            past_floor = UnprovenKeysPastFloor(count, /*verified=*/false);
+            input_cache->push_back({dcb.first, dcb.second, normal, past_floor});
         } else if (consume) {
             const DatacarrierInputCache& c{(*input_cache)[i]};
             if (input_keys && c.normal) {
@@ -685,19 +710,24 @@ std::pair<size_t, size_t> DatacarrierBytes(const CTransaction& tx, const CCoinsV
                 // per-input empty set is not the same as no observation here (an empty set charges every
                 // counted key, nullptr charges none), so an eligible input is always recomputed, never
                 // read back from c.first.
-                dcb = script.DatacarrierBytesReusing(0, &txin.scriptWitness, input_keys, c.second);
+                dcb = script.DatacarrierBytesReusing(0, &txin.scriptWitness, input_keys, c.second, &count);
+                past_floor = UnprovenKeysPastFloor(count, /*verified=*/true);
             } else {
                 // input_keys is set only for a witness-derived script, so this is either an input with no
                 // such script (counted the same with keys or without, i.e. nullptr both times) or one that
                 // took an early return the keys cannot change: the static result stands.
                 dcb = {c.first, c.second};
+                past_floor = c.unproven_keys;
             }
         } else {
-            dcb = script.DatacarrierBytes(0, &txin.scriptWitness, FollowDeadBranches(txin), input_keys);
+            dcb = script.DatacarrierBytes(0, &txin.scriptWitness, FollowDeadBranches(txin), input_keys, /*reached_normal_return=*/nullptr, &count);
+            past_floor = UnprovenKeysPastFloor(count, /*verified=*/input_keys != nullptr);
         }
+        if (::g_reject_unproven_keys) unproven_keys += past_floor;
         ret.first += dcb.first;
         ret.second += dcb.second;
     }
+    if (unproven_keys > MAX_UNPROVEN_KEYS_PER_TX) ret.first += (unproven_keys - MAX_UNPROVEN_KEYS_PER_TX) * CPubKey::COMPRESSED_SIZE;
     if (::g_reject_bpub) ret.second += BPUBBytes(tx);
     for (size_t i{tx.vout.size()}; i; ) {
         const CTxOut& txout = tx.vout[--i];
