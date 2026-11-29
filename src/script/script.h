@@ -41,6 +41,21 @@ static constexpr unsigned int MAX_PUBKEYS_PER_MULTI_A = 999;
 /** The public keys a non-empty signature verified against while one input was executed. */
 using VerifiedKeys = std::set<std::vector<unsigned char>>;
 
+/**
+ * What the unproven-pubkey count finds in one script, before any allowance: the key pushes it counts,
+ * how many of them a signature check can prove (capped by the signatures the witness carries), the
+ * counted pushes no verified signature vouches for, one per key and in bytes (all counted pushes when
+ * no verified keys are given), and the odd pushes it counts as data in full. An unparsable script
+ * counts nothing here; the caller counts it whole.
+ */
+struct UnprovenPubkeys {
+    size_t pubkeys{0};
+    size_t provable{0};
+    size_t unverified_keys{0};
+    size_t unverified_bytes{0};
+    size_t odd_bytes{0};
+};
+
 // Maximum script length in bytes
 static const int MAX_SCRIPT_SIZE = 10000;
 
@@ -589,8 +604,10 @@ public:
      *                           check. When given, a key earns credit only if it is in the set, and the
      *                           unproven-key charge is at least what the static count alone would give.
      *                           nullptr means nothing was observed, and the static count alone applies.
+     * @param[out] unproven      When given and the script reaches the normal return, the counts the
+     *                           unproven-pubkey part (.first) is worked out from; left as it was otherwise.
      */
-    std::pair<size_t, size_t> DatacarrierBytes(size_t remaining_outputs, const CScriptWitness* witness = nullptr, bool dead_branches = false, const VerifiedKeys* verified_keys = nullptr, bool* reached_normal_return = nullptr) const;
+    std::pair<size_t, size_t> DatacarrierBytes(size_t remaining_outputs, const CScriptWitness* witness = nullptr, bool dead_branches = false, const VerifiedKeys* verified_keys = nullptr, bool* reached_normal_return = nullptr, UnprovenPubkeys* unproven = nullptr) const;
     /** A pointer passed as dead_branches would convert to bool, with no warning for a pointer variable; this makes it a compile error. */
     template <typename T>
     std::pair<size_t, size_t> DatacarrierBytes(size_t remaining_outputs, const CScriptWitness* witness, T* dead_branches, const VerifiedKeys* verified_keys = nullptr) const = delete;
@@ -599,8 +616,9 @@ public:
      *  known from an earlier call on the same script that reached its normal return: recompute only the
      *  unproven-pubkey part (.first) from verified_keys and reuse counted for the rest, skipping the
      *  dead-branch scan. Must not be called for a script that took an early return (unconditional
-     *  OP_RETURN, unparsable), where counted does not describe the script. */
-    std::pair<size_t, size_t> DatacarrierBytesReusing(size_t remaining_outputs, const CScriptWitness* witness, const VerifiedKeys* verified_keys, size_t counted) const;
+     *  OP_RETURN, unparsable), where counted does not describe the script. unproven is as for
+     *  DatacarrierBytes. */
+    std::pair<size_t, size_t> DatacarrierBytesReusing(size_t remaining_outputs, const CScriptWitness* witness, const VerifiedKeys* verified_keys, size_t counted, UnprovenPubkeys* unproven = nullptr) const;
 
     void clear()
     {
@@ -622,6 +640,9 @@ struct DeadParts {
  * marks nothing, so a spendable script is never read as dead.
  */
 DeadParts FindDeadParts(const CScript& script);
+
+/** The unproven-pubkey count of a script, see UnprovenPubkeys. */
+UnprovenPubkeys CountUnprovenPubkeys(const CScript& script, const CScriptWitness* witness, const VerifiedKeys* verified_keys);
 
 struct CScriptWitness
 {
