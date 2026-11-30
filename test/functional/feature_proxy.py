@@ -439,6 +439,19 @@ class ProxyTest(BitcoinTestFramework):
         self.start_node(1, extra_args=["-onlynet=onion", "-listenonion=1"])
         self.stop_node(1)
 
+        self.log.info("Test -onlynet=onion warns once when the Tor control port is unreachable and there is no onion proxy")
+        control = f"127.0.0.1:{p2p_port(self.num_nodes + 3)}"
+        log_start = os.path.getsize(self.nodes[1].debug_log_path)
+        with self.nodes[1].assert_debug_log(expected_msgs=[
+            f"[warning] tor: -onlynet=onion is set but there is no onion proxy, so onion peers are unreachable: Tor control port {control} is unreachable.",
+            f"Not connected to Tor control port {control}, retrying in 3.38 s",
+        ], timeout=20):
+            self.start_node(1, extra_args=["-onlynet=onion", "-listenonion=1", f"-bind=127.0.0.1:{p2p_port(self.num_nodes + 4)}=onion", f"-torcontrol={control}", "-torexecute="])
+        self.stop_node(1)
+        with open(self.nodes[1].debug_log_path, encoding="utf-8") as f:
+            f.seek(log_start)
+            assert_equal(f.read().count("there is no onion proxy"), 1)
+
         self.log.info("Test passing unknown network to -onlynet raises expected init error")
         self.nodes[1].extra_args = ["-onlynet=abc"]
         msg = "Error: Unknown network specified in -onlynet: 'abc'"
