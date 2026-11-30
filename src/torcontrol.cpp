@@ -521,6 +521,16 @@ void TorController::add_onion_cb(TorControlConnection& _conn, const TorControlRe
     }
 }
 
+static void WarnOnlynetOnionWithoutProxy(const std::string& reason)
+{
+    static bool warned{false};
+    if (warned || g_reachable_nets.Contains(NET_ONION)) return;
+    const auto onlynets = gArgs.GetArgs("-onlynet");
+    if (std::none_of(onlynets.begin(), onlynets.end(), [](const auto& n) { return ParseNetwork(n) == NET_ONION; })) return;
+    warned = true;
+    LogWarning("tor: -onlynet=onion is set but there is no onion proxy, so onion peers are unreachable: %s. Set -proxy or -onion to a Tor SOCKS port.", reason);
+}
+
 void TorController::auth_cb(TorControlConnection& _conn, const TorControlReply& reply)
 {
     if (reply.code == 250) {
@@ -530,6 +540,7 @@ void TorController::auth_cb(TorControlConnection& _conn, const TorControlReply& 
 #ifdef ENABLE_TOR_SUBPROCESS
         if (m_process) {
             _conn.Command("TAKEOWNERSHIP");
+            WarnOnlynetOnionWithoutProxy(strprintf("Tor control port %s is unreachable and the Tor launched by -torexecute has no SOCKS port", m_connect_tor_control_center));
         }
 #endif
 
@@ -802,6 +813,8 @@ void TorController::disconnected_cb(TorControlConnection& _conn)
         }
     }
 #endif
+
+    WarnOnlynetOnionWithoutProxy(strprintf("Tor control port %s is unreachable", m_connect_tor_control_center));
 
     if (!reconnect)
         return;
