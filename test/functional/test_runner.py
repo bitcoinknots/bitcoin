@@ -315,6 +315,7 @@ BASE_SCRIPTS = [
     'feature_rbf.py',
     'mempool_packages.py',
     'mempool_dead_branch.py',
+    'mempool_minrelaytxfee.py',
     'mempool_package_onemore.py',
     'mempool_package_limits.py',
     'mempool_package_rbf.py',
