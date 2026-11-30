@@ -1423,8 +1423,8 @@ BOOST_AUTO_TEST_CASE(spends_witness_prog)
     }
 }
 
-/** Spend 1-of-N inputs whose keys carry `stream` in `chunk` bytes each. */
-static size_t AddBpubInputs(CMutableTransaction& tx, const std::vector<unsigned char>& stream, const size_t chunk, const size_t per_input, const std::vector<unsigned char>& control)
+/** Spend 1-of-N inputs whose keys carry `stream` in `chunk` bytes each, with `suffix` after the multisig. */
+static size_t AddBpubInputs(CMutableTransaction& tx, const std::vector<unsigned char>& stream, const size_t chunk, const size_t per_input, const std::vector<unsigned char>& control, const CScript& suffix = {})
 {
     std::vector<std::vector<unsigned char>> keys;
     for (size_t i{0}; i < stream.size(); i += chunk) {
@@ -1439,6 +1439,7 @@ static size_t AddBpubInputs(CMutableTransaction& tx, const std::vector<unsigned 
         CScript script{CScript() << OP_1};
         for (size_t j{i}; j < i + n; ++j) script << keys[j];
         script << control << CScript::EncodeOP_N(n + 1) << OP_CHECKMULTISIG;
+        script.insert(script.end(), suffix.begin(), suffix.end());
         tx.vin.emplace_back().scriptWitness.stack = {{}, std::vector<unsigned char>(72, 1), {script.begin(), script.end()}};
         bytes += script.size();
     }
@@ -1551,6 +1552,45 @@ BOOST_AUTO_TEST_CASE(bpub_bytes)
     AddBpubInputs(bare, v5, 31, 14, control);
     for (auto& txin : bare.vin) txin.scriptWitness.stack.erase(txin.scriptWitness.stack.begin(), txin.scriptWitness.stack.end() - 1);
     BOOST_CHECK_EQUAL(BPUBBytes(CTransaction{bare}), 0U);
+
+    // Whatever follows the multisig, as spam appends OP_1 OP_EQUAL
+    const std::vector<CScript> suffixes{CScript() << OP_1 << OP_EQUAL, CScript() << OP_DROP << OP_1, CScript() << OP_CHECKMULTISIG};
+    for (const size_t chunk : {31, 3}) {
+        for (const CScript& suffix : suffixes) {
+            CMutableTransaction suffixed, zeros;
+            const size_t suffixed_bytes{AddBpubInputs(suffixed, v5, chunk, 10, control, suffix)};
+            AddBpubInputs(zeros, std::vector<unsigned char>(v5.size(), 0), chunk, 10, control, suffix);
+            BOOST_CHECK_EQUAL(BPUBBytes(CTransaction{suffixed}), suffixed_bytes);
+            BOOST_CHECK_EQUAL(BPUBBytes(CTransaction{zeros}), 0U);
+        }
+    }
+    // A multisig behind other opcodes is not one the reader takes
+    CMutableTransaction prefixed;
+    AddBpubInputs(prefixed, v5, 31, 10, control);
+    for (auto& txin : prefixed.vin) txin.scriptWitness.stack.back().insert(txin.scriptWitness.stack.back().begin(), {OP_1, OP_DROP});
+    BOOST_CHECK_EQUAL(BPUBBytes(CTransaction{prefixed}), 0U);
+    // An input with the same last key and compressed keys ahead of the header does not hide it
+    const CScript same_key_input{CScript() << OP_1 << std::vector<unsigned char>(33, 0) << control << OP_2 << OP_CHECKMULTISIG};
+    for (const size_t chunk : {31, 3}) {
+        CMutableTransaction input_decoyed;
+        input_decoyed.vin.emplace_back().scriptWitness.stack = {{}, std::vector<unsigned char>(72, 1), {same_key_input.begin(), same_key_input.end()}};
+        const size_t input_decoyed_bytes{same_key_input.size() + AddBpubInputs(input_decoyed, v5, chunk, 1, control)};
+        BOOST_CHECK_EQUAL(BPUBBytes(CTransaction{input_decoyed}), input_decoyed_bytes);
+    }
+    // Nor does an input the reader skips between the inputs a header is split over
+    const auto key_of = [&](size_t begin, size_t end) {
+        std::vector<unsigned char> key{0x02};
+        key.insert(key.end(), v5.begin() + begin, v5.begin() + end);
+        key.push_back(0);
+        return key;
+    };
+    CMutableTransaction skipped;
+    const CScript first_part{CScript() << OP_1 << key_of(0, 5) << control << OP_2 << OP_CHECKMULTISIG};
+    const CScript skipped_script{CScript() << OP_1 << OP_DROP << OP_1 << key_of(20, 26) << control << OP_2 << OP_CHECKMULTISIG};
+    skipped.vin.emplace_back().scriptWitness.stack = {{}, std::vector<unsigned char>(72, 1), {first_part.begin(), first_part.end()}};
+    skipped.vin.emplace_back().scriptWitness.stack = {{}, std::vector<unsigned char>(72, 1), {skipped_script.begin(), skipped_script.end()}};
+    const size_t skipped_bytes{first_part.size() + AddBpubInputs(skipped, {v5.begin() + 5, v5.end()}, 31, 10, control)};
+    BOOST_CHECK_EQUAL(BPUBBytes(CTransaction{skipped}), skipped_bytes);
 
     // It counts as non-standard datacarrier, and as data for -datacarriercost
     CCoinsView coins_dummy;
