@@ -460,7 +460,8 @@ public:
  *
  * Every result is passed through untouched. It only ever sees keys whose signature the wrapped
  * checker accepted, and an empty signature is never accepted, so a key lands in the set only if a
- * real signature was checked against exactly those bytes during this execution. Wrap the
+ * real signature was checked against exactly those bytes during this execution, and the signature
+ * is noted too, byte for byte. Wrap the
  * outermost checker, so a signature-cache hit in the one beneath still records. The signature hash
  * rules are passed on as given, so a signature accepted under either set of rules is recorded.
  *
@@ -471,10 +472,12 @@ class KeyRecordingSignatureChecker : public DeferringSignatureChecker
 {
     VerifiedKeys& m_keys;
 
-    void Record(Span<const unsigned char> key) const
+    void Record(Span<const unsigned char> key, Span<const unsigned char> sig) const
     {
         // Past the cap further keys go unrecorded, which can only make a spend look less proven.
         if (m_keys.size() < MAX_PUBKEYS_PER_MULTI_A) m_keys.emplace(key.begin(), key.end());
+        // The same for signatures, with a cap of their own: a signature repeated is recorded once.
+        if (m_keys.sigs.size() < MAX_PUBKEYS_PER_MULTI_A) m_keys.sigs.emplace(sig.begin(), sig.end());
     }
 
 public:
@@ -483,14 +486,14 @@ public:
     bool CheckECDSASignature(const std::vector<unsigned char>& scriptSig, const std::vector<unsigned char>& vchPubKey, const CScript& scriptCode, SigVersion sigversion, SighashRules sighash_rules = SighashRules::LEGACY) const override
     {
         const bool ok{DeferringSignatureChecker::CheckECDSASignature(scriptSig, vchPubKey, scriptCode, sigversion, sighash_rules)};
-        if (ok) Record(vchPubKey);
+        if (ok) Record(vchPubKey, scriptSig);
         return ok;
     }
 
     bool CheckSchnorrSignature(Span<const unsigned char> sig, Span<const unsigned char> pubkey, SigVersion sigversion, ScriptExecutionData& execdata, ScriptError* serror = nullptr, SighashRules sighash_rules = SighashRules::LEGACY) const override
     {
         const bool ok{DeferringSignatureChecker::CheckSchnorrSignature(sig, pubkey, sigversion, execdata, serror, sighash_rules)};
-        if (ok) Record(pubkey);
+        if (ok) Record(pubkey, sig);
         return ok;
     }
 };
