@@ -38,8 +38,18 @@ static const int MAX_PUBKEYS_PER_MULTISIG = 20;
 /** The limit of keys in OP_CHECKSIGADD-based scripts. It is due to the stack limit in BIP342. */
 static constexpr unsigned int MAX_PUBKEYS_PER_MULTI_A = 999;
 
-/** The public keys a non-empty signature verified against while one input was executed. */
-using VerifiedKeys = std::set<std::vector<unsigned char>>;
+/**
+ * The public keys a non-empty signature verified against while one input was executed. As a set it is
+ * only that. It also carries the exact bytes of each signature that verified, in `sigs`, for policy
+ * that needs to know which witness items were signatures rather than items shaped like one. Nothing
+ * that reads the keys looks at `sigs`.
+ */
+struct VerifiedKeys : std::set<std::vector<unsigned char>> {
+    using std::set<std::vector<unsigned char>>::set;
+    VerifiedKeys() = default;
+    //! Each non-empty signature, with its sighash byte as it sits in the witness, that a check accepted.
+    std::set<std::vector<unsigned char>> sigs;
+};
 
 // Maximum script length in bytes
 static const int MAX_SCRIPT_SIZE = 10000;
