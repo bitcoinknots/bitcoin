@@ -771,6 +771,7 @@ void SetupServerArgs(ArgsManager& argsman, bool can_listen_ipc)
         CURRENCY_UNIT, FormatMoney(DEFAULT_MIN_RELAY_TX_FEE)), ArgsManager::ALLOW_ANY, OptionsCategory::NODE_RELAY);
     argsman.AddArg("-rejectparasites", strprintf("Refuse to relay or mine parasitic overlay protocols (default: %u)", DEFAULT_REJECT_PARASITES), ArgsManager::ALLOW_ANY, OptionsCategory::NODE_RELAY);
     argsman.AddArg("-rejectunknowninputscripts", strprintf("Refuse to relay or mine transactions whose input scripts are not a known shape (sane miniscript, a known contract template such as Lightning, swaps, Ark or Liquid, or one of those behind a timelock or hash check), and count the unproven keys and hashes of known shapes past -unprovenfieldallowance as datacarrier bytes (default: %u)", DEFAULT_REJECT_UNKNOWN_SCRIPTS), ArgsManager::ALLOW_ANY, OptionsCategory::NODE_RELAY);
+    argsman.AddArg("-unprovenfieldallowance", strprintf("With -rejectunknowninputscripts, keys and hashes per known input script shape that no witness item proves before the rest counts as datacarrier bytes (default: %u)", scriptshape::DEFAULT_UNPROVEN_FIELD_ALLOWANCE), ArgsManager::ALLOW_ANY, OptionsCategory::NODE_RELAY);
     argsman.AddArg("-rejecttokens",
                    strprintf("Refuse to relay or mine transactions involving non-bitcoin tokens (default: %u)",
                              DEFAULT_REJECT_TOKENS),
@@ -1230,6 +1231,9 @@ bool AppInitParameterInteraction(const ArgsManager& args)
         return InitError(util::ErrorString(err));
     }
     g_reject_unknown_scripts = args.GetBoolArg("-rejectunknowninputscripts", DEFAULT_REJECT_UNKNOWN_SCRIPTS);
+    if (auto err = args.AssignIntArgToVar("unprovenfieldallowance", g_unproven_field_allowance); !err) {
+        return InitError(util::ErrorString(err));
+    }
 
     g_reject_dead_branches = args.GetBoolArg("-rejectdeadbranches", g_reject_dead_branches);
 
