@@ -66,6 +66,7 @@
 #include <policy/fees.h>
 #include <policy/fees_args.h>
 #include <policy/policy.h>
+#include <policy/scriptshape.h>
 #include <policy/settings.h>
 #include <protocol.h>
 #include <rpc/blockchain.h>
@@ -769,6 +770,7 @@ void SetupServerArgs(ArgsManager& argsman, bool can_listen_ipc)
     argsman.AddArg("-minrelaytxfee=<amt>", strprintf("Fees (in %s/kvB) smaller than this are considered zero fee for relaying, mining and transaction creation (default: %s)",
         CURRENCY_UNIT, FormatMoney(DEFAULT_MIN_RELAY_TX_FEE)), ArgsManager::ALLOW_ANY, OptionsCategory::NODE_RELAY);
     argsman.AddArg("-rejectparasites", strprintf("Refuse to relay or mine parasitic overlay protocols (default: %u)", DEFAULT_REJECT_PARASITES), ArgsManager::ALLOW_ANY, OptionsCategory::NODE_RELAY);
+    argsman.AddArg("-rejectunknowninputscripts", strprintf("Refuse to relay or mine transactions whose input scripts are not a known shape (sane miniscript, a known contract template such as Lightning, swaps, Ark or Liquid, or one of those behind a timelock or hash check), and count the unproven keys and hashes of known shapes past -unprovenfieldallowance as datacarrier bytes (default: %u)", DEFAULT_REJECT_UNKNOWN_SCRIPTS), ArgsManager::ALLOW_ANY, OptionsCategory::NODE_RELAY);
     argsman.AddArg("-rejecttokens",
                    strprintf("Refuse to relay or mine transactions involving non-bitcoin tokens (default: %u)",
                              DEFAULT_REJECT_TOKENS),
@@ -877,6 +879,7 @@ void InitParameterInteraction(ArgsManager& args)
         args.SoftSetArg("-permitbaremultisig", "1");
         args.SoftSetArg("-rejectparasites", "0");
         args.SoftSetArg("-rejecttokens", "0");
+        args.SoftSetArg("-rejectunknowninputscripts", "0");
         args.SoftSetArg("-subdustfeepenalty", "0");
         args.SoftSetArg("-datacarriercost", "0.25");
         args.SoftSetArg("-datacarrierfullcount", "0");
@@ -1226,6 +1229,7 @@ bool AppInitParameterInteraction(const ArgsManager& args)
     if (auto err = args.AssignIntArgToVar("maxscriptsize", g_script_size_policy_limit); !err) {
         return InitError(util::ErrorString(err));
     }
+    g_reject_unknown_scripts = args.GetBoolArg("-rejectunknowninputscripts", DEFAULT_REJECT_UNKNOWN_SCRIPTS);
 
     g_reject_dead_branches = args.GetBoolArg("-rejectdeadbranches", g_reject_dead_branches);
 
