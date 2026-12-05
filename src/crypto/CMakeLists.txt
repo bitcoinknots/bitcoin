@@ -70,3 +70,5 @@ if(ENABLE_POWER8)
     COMPILE_OPTIONS ${POWER8_CXXFLAGS}
   )
 endif()
+
+add_subdirectory(pq)

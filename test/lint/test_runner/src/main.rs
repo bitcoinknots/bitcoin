@@ -462,6 +462,9 @@ fn get_pathspecs_exclude_whitespace() -> Vec<String> {
             "src/qt/locale",
             "contrib/windeploy/win-codesign.cert",
             "doc/README_windows.txt",
+            // Vendored post-quantum code, kept byte-identical to upstream
+            "src/crypto/pq/falcon512",
+            "src/crypto/pq/slhdsa",
             // Temporary excludes, or existing violations
             "doc/release-notes/release-notes-0.*",
             "contrib/init/bitcoind.openrc",

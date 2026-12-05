@@ -54,6 +54,8 @@ REGEXP_EXTERNAL_DEPENDENCIES_EXCLUSIONS = [
     "src/leveldb/",
     "src/secp256k1/",
     "src/minisketch/",
+    "src/crypto/pq/falcon512/",
+    "src/crypto/pq/slhdsa/",
     "src/tinyformat.h",
 ]
 
