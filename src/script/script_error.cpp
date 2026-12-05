@@ -117,6 +117,22 @@ std::string ScriptErrorString(const ScriptError serror)
             return "Using OP_CODESEPARATOR in non-witness script";
         case SCRIPT_ERR_SIG_FINDANDDELETE:
             return "Signature is found in scriptCode";
+        case SCRIPT_ERR_PQ_SIGVERSION:
+            return "OP_CHECKSIGPQVERIFY is only available in witness v0 scripts";
+        case SCRIPT_ERR_PQ_OPERANDS:
+            return "OP_CHECKSIGPQVERIFY must be preceded in the script by four push opcodes";
+        case SCRIPT_ERR_PQ_PUBKEY_SIZE:
+            return "OP_CHECKSIGPQVERIFY public key has the wrong size for its algorithm";
+        case SCRIPT_ERR_PQ_CHUNKS:
+            return "Invalid OP_CHECKSIGPQVERIFY chunk count or chunk encoding";
+        case SCRIPT_ERR_PQ_PUBKEYHASH:
+            return "OP_CHECKSIGPQVERIFY public key does not match its committed hash";
+        case SCRIPT_ERR_PQ_HASHTYPE:
+            return "Invalid OP_CHECKSIGPQVERIFY signature hash type";
+        case SCRIPT_ERR_PQ_SIG:
+            return "Invalid post-quantum signature";
+        case SCRIPT_ERR_DISCOURAGE_UPGRADABLE_PQ_ALG:
+            return "Unknown OP_CHECKSIGPQVERIFY algorithm reserved for soft-fork upgrades";
         case SCRIPT_ERR_UNKNOWN_ERROR:
         case SCRIPT_ERR_ERROR_COUNT:
         default: break;

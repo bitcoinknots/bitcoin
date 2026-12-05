@@ -210,6 +210,7 @@ enum opcodetype
     OP_NOP8 = 0xb7,
     OP_NOP9 = 0xb8,
     OP_NOP10 = 0xb9,
+    OP_CHECKSIGPQVERIFY = OP_NOP10, // regtest prototype, see doc/pq-checksig-regtest.md
 
     // Opcode added by BIP 342 (Tapscript)
     OP_CHECKSIGADD = 0xba,

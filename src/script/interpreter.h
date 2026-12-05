@@ -166,6 +166,11 @@ enum : uint32_t {
     // OP_IF is forbidden inside Tapscript
     SCRIPT_VERIFY_BAN_OPIF = (1U << 25),
 
+    // OP_NOP10 becomes OP_CHECKSIGPQVERIFY (post-quantum signature check) in
+    // witness v0 scripts. REGTEST PROTOTYPE: only a regtest-activatable
+    // deployment sets this. See doc/pq-checksig-regtest.md.
+    SCRIPT_VERIFY_PQ_CHECKSIG = (1U << 26),
+
     // Accept the hardfork signature hash, opted into per signature by
     // SIGHASH_UNIFIED. Removes CVE-2013-2292 and CVE-2020-14199 for the inputs
     // that opt in, which is not the same as closing them: an attacker picks the
@@ -359,6 +364,14 @@ public:
         return false;
     }
 
+    /** Post-quantum signature check (OP_CHECKSIGPQVERIFY). sig is the
+     *  concatenated signature including its trailing hash type byte, pk the
+     *  concatenated public key. */
+    virtual bool CheckPQSignature(int64_t alg, Span<const unsigned char> sig, Span<const unsigned char> pk, const CScript& scriptCode, SigVersion sigversion, SighashRules sighash_rules = SighashRules::LEGACY) const
+    {
+        return false;
+    }
+
     virtual bool CheckLockTime(const CScriptNum& nLockTime) const
     {
          return false;
@@ -412,12 +425,14 @@ private:
 protected:
     virtual bool VerifyECDSASignature(const std::vector<unsigned char>& vchSig, const CPubKey& vchPubKey, const uint256& sighash) const;
     virtual bool VerifySchnorrSignature(Span<const unsigned char> sig, const XOnlyPubKey& pubkey, const uint256& sighash) const;
+    virtual bool VerifyPQSignature(int64_t alg, Span<const unsigned char> sig, Span<const unsigned char> pk, const uint256& sighash) const;
 
 public:
     GenericTransactionSignatureChecker(const T* txToIn, unsigned int nInIn, const CAmount& amountIn, MissingDataBehavior mdb) : txTo(txToIn), m_mdb(mdb), nIn(nInIn), amount(amountIn), txdata(nullptr) {}
     GenericTransactionSignatureChecker(const T* txToIn, unsigned int nInIn, const CAmount& amountIn, const PrecomputedTransactionData& txdataIn, MissingDataBehavior mdb) : txTo(txToIn), m_mdb(mdb), nIn(nInIn), amount(amountIn), txdata(&txdataIn) {}
     bool CheckECDSASignature(const std::vector<unsigned char>& scriptSig, const std::vector<unsigned char>& vchPubKey, const CScript& scriptCode, SigVersion sigversion, SighashRules sighash_rules = SighashRules::LEGACY) const override;
     bool CheckSchnorrSignature(Span<const unsigned char> sig, Span<const unsigned char> pubkey, SigVersion sigversion, ScriptExecutionData& execdata, ScriptError* serror = nullptr, SighashRules sighash_rules = SighashRules::LEGACY) const override;
+    bool CheckPQSignature(int64_t alg, Span<const unsigned char> sig, Span<const unsigned char> pk, const CScript& scriptCode, SigVersion sigversion, SighashRules sighash_rules = SighashRules::LEGACY) const override;
     bool CheckLockTime(const CScriptNum& nLockTime) const override;
     bool CheckSequence(const CScriptNum& nSequence) const override;
 
@@ -443,6 +458,11 @@ public:
     bool CheckSchnorrSignature(Span<const unsigned char> sig, Span<const unsigned char> pubkey, SigVersion sigversion, ScriptExecutionData& execdata, ScriptError* serror = nullptr, SighashRules sighash_rules = SighashRules::LEGACY) const override
     {
         return m_checker.CheckSchnorrSignature(sig, pubkey, sigversion, execdata, serror, sighash_rules);
+    }
+
+    bool CheckPQSignature(int64_t alg, Span<const unsigned char> sig, Span<const unsigned char> pk, const CScript& scriptCode, SigVersion sigversion, SighashRules sighash_rules = SighashRules::LEGACY) const override
+    {
+        return m_checker.CheckPQSignature(alg, sig, pk, scriptCode, sigversion, sighash_rules);
     }
 
     bool CheckLockTime(const CScriptNum& nLockTime) const override
@@ -509,6 +529,9 @@ bool EvalScript(std::vector<std::vector<unsigned char> >& stack, const CScript& 
 bool VerifyScript(const CScript& scriptSig, const CScript& scriptPubKey, const CScriptWitness* witness, unsigned int flags, const BaseSignatureChecker& checker, ScriptError* serror = nullptr);
 
 size_t CountWitnessSigOps(const CScript& scriptSig, const CScript& scriptPubKey, const CScriptWitness* witness, unsigned int flags);
+/** Extra sigop cost of the OP_CHECKSIGPQVERIFY operations in a witness v0 script
+ *  (counted only under SCRIPT_VERIFY_PQ_CHECKSIG). */
+size_t GetPQSigOpCost(const CScript& script);
 
 int FindAndDelete(CScript& script, const CScript& b);
 

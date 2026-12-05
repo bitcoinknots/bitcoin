@@ -77,6 +77,7 @@ add_executable(test_bitcoin
   policyestimator_tests.cpp
   pool_tests.cpp
   pow_tests.cpp
+  pq_checksig_tests.cpp
   prevector_tests.cpp
   raii_event_tests.cpp
   random_tests.cpp
@@ -141,6 +142,7 @@ target_json_data_sources(test_bitcoin
   data/key_io_invalid.json
   data/key_io_valid.json
   data/script_tests.json
+  data/slh_dsa_sha2_128s_acvp.json
   data/unified_sighash.json
   data/sighash.json
   data/tx_invalid.json
@@ -157,10 +159,15 @@ target_link_libraries(test_bitcoin
   bitcoin_cli
   bitcoin_node
   bitcoin_consensus
+  bitcoin_pq_sign
   secp256k1
   Boost::headers
   libevent::extra
 )
+
+# Regtest-only key generation and signing helper for feature_pq_checksig.py.
+add_executable(bitcoin-pqsign pqsign/bitcoin-pqsign.cpp)
+target_link_libraries(bitcoin-pqsign core_interface bitcoin_util bitcoin_pq_sign)
 
 if(ENABLE_WALLET)
   add_subdirectory(${PROJECT_SOURCE_DIR}/src/wallet/test wallet)

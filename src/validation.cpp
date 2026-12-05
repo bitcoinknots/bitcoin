@@ -297,6 +297,17 @@ static unsigned int UnifiedSighashMempoolFlag(const ChainstateManager& chainman)
                ? uint32_t{SCRIPT_VERIFY_UNIFIED_SIGHASH} : uint32_t{0};
 }
 
+/** SCRIPT_VERIFY_PQ_CHECKSIG if it applies to the next block. Unlike the
+ *  unified sighash switch above this is a plain restriction, so the mempool
+ *  follows the height: before activation the opcode is an upgradable NOP and
+ *  policy refuses it. */
+static unsigned int PQChecksigMempoolFlag(const ChainstateManager& chainman) EXCLUSIVE_LOCKS_REQUIRED(::cs_main)
+{
+    AssertLockHeld(::cs_main);
+    return DeploymentActiveAfter(chainman.ActiveChain().Tip(), chainman, Consensus::DEPLOYMENT_PQCHECKSIG)
+               ? uint32_t{SCRIPT_VERIFY_PQ_CHECKSIG} : uint32_t{0};
+}
+
 /** Compute accurate total signature operation cost of a transaction.
  *  Not consensus-critical, since legacy sigops counting is always used in the protocol.
  */
@@ -1088,11 +1099,12 @@ bool MemPoolAccept::PreChecks(ATMPArgs& args, Workspace& ws)
     }
 
     // Check for non-standard witnesses.
-    if (tx.HasWitness() && m_pool.m_opts.require_standard && !IsWitnessStandard(tx, m_view, "bad-witness-", reason, ignore_rejects)) {
+    if (tx.HasWitness() && m_pool.m_opts.require_standard &&
+        !IsWitnessStandard(tx, m_view, "bad-witness-", reason, ignore_rejects, PQChecksigMempoolFlag(m_active_chainstate.m_chainman) != 0)) {
         return state.Invalid(TxValidationResult::TX_WITNESS_MUTATED, reason);
     }
 
-    int64_t nSigOpsCost = GetTransactionSigOpCost(tx, m_view, STANDARD_SCRIPT_VERIFY_FLAGS);
+    int64_t nSigOpsCost = GetTransactionSigOpCost(tx, m_view, STANDARD_SCRIPT_VERIFY_FLAGS | PQChecksigMempoolFlag(m_active_chainstate.m_chainman));
 
     // Keep track of transactions that spend a coinbase, which we re-scan
     // during reorgs to ensure COINBASE_MATURITY is still met.
@@ -1563,7 +1575,8 @@ bool MemPoolAccept::PolicyScriptChecks(const ATMPArgs& args, Workspace& ws)
     // what that precomputes depends on SCRIPT_VERIFY_UNIFIED_SIGHASH, so both take
     // that flag from the same place.
     const unsigned int scriptVerifyFlags = PolicyScriptVerifyFlags(args.m_ignore_rejects) |
-        UnifiedSighashMempoolFlag(m_active_chainstate.m_chainman);
+        UnifiedSighashMempoolFlag(m_active_chainstate.m_chainman) |
+        PQChecksigMempoolFlag(m_active_chainstate.m_chainman);
 
     // The datacarrier recount below runs only when -datacarrierfullcount is on, the limit is enforced,
     // and the transaction has a witness: only a script taken from the witness is recounted, so without
@@ -1632,6 +1645,7 @@ bool MemPoolAccept::ConsensusScriptChecks(const ATMPArgs& args, Workspace& ws)
     // the shared precomputed data is built once.
     unsigned int currentBlockScriptVerifyFlags{GetBlockScriptFlags(*m_active_chainstate.m_chain.Tip(), m_active_chainstate.m_chainman) & ~uint32_t{SCRIPT_VERIFY_UNIFIED_SIGHASH}};
     currentBlockScriptVerifyFlags |= UnifiedSighashMempoolFlag(m_active_chainstate.m_chainman);
+    currentBlockScriptVerifyFlags |= PQChecksigMempoolFlag(m_active_chainstate.m_chainman);
     if (!CheckInputsFromMempoolAndCache(tx, state, m_view, m_pool, currentBlockScriptVerifyFlags,
                                         ws.m_precomputed_txdata, m_active_chainstate.CoinsTip(), GetValidationCache())) {
         LogError("BUG! PLEASE REPORT THIS! CheckInputScripts failed against latest-block but not STANDARD flags %s, %s", hash.ToString(), state.ToString());
@@ -2893,6 +2907,11 @@ static unsigned int GetBlockScriptFlags(const CBlockIndex& block_index, const Ch
 
     if (DeploymentActiveAt(block_index, chainman, Consensus::DEPLOYMENT_BLAKE2B)) {
         flags |= SCRIPT_VERIFY_UNIFIED_SIGHASH;
+    }
+
+    // OP_CHECKSIGPQVERIFY (regtest prototype; unscheduled elsewhere)
+    if (DeploymentActiveAt(block_index, chainman, Consensus::DEPLOYMENT_PQCHECKSIG)) {
+        flags |= SCRIPT_VERIFY_PQ_CHECKSIG;
     }
 
     // RDTS (see RdtsActiveAt). Genesis has no parent median-time-past and is

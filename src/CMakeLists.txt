@@ -121,6 +121,7 @@ add_library(bitcoin_consensus STATIC EXCLUDE_FROM_ALL
   primitives/transaction.cpp
   pubkey.cpp
   script/interpreter.cpp
+  script/pq.cpp
   script/script.cpp
   script/script_error.cpp
   uint256.cpp
@@ -129,6 +130,7 @@ target_link_libraries(bitcoin_consensus
   PRIVATE
     core_interface
     bitcoin_crypto
+    bitcoin_pq_verify
     secp256k1
 )
 

@@ -18,6 +18,7 @@
 #include <primitives/transaction.h>
 #include <pubkey.h>
 #include <script/interpreter.h>
+#include <script/pq.h>
 #include <script/script.h>
 #include <script/solver.h>
 #include <serialize.h>
@@ -424,7 +425,26 @@ bool AreInputsStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs,
     return true;
 }
 
-bool IsWitnessStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs, const std::string& reason_prefix, std::string& out_reason, const ignore_rejects_type& ignore_rejects)
+/** Whether a P2WSH witness has exactly the shape of a standard PQ template:
+ *  the template's chunk counts, an optional secp256k1 signature for the
+ *  hybrid form, and no item over PQ_CHUNK_SIZE (the signature and key
+ *  themselves are checked by consensus). */
+static bool IsStandardPQWitness(const CScriptWitness& witness)
+{
+    if (witness.stack.empty()) return false;
+    const auto& ws_bytes{witness.stack.back()};
+    const auto tmpl{MatchPQTemplate(CScript(ws_bytes.begin(), ws_bytes.end()))};
+    if (!tmpl) return false;
+    const size_t items{size_t(tmpl->n_sig_chunks + tmpl->n_pk_chunks + (tmpl->hybrid ? 1 : 0))};
+    if (witness.stack.size() != items + 1) return false;
+    for (size_t j = 0; j < items; ++j) {
+        const size_t limit{(tmpl->hybrid && j == items - 1) ? size_t{MAX_STANDARD_P2WSH_STACK_ITEM_SIZE} : PQ_CHUNK_SIZE};
+        if (witness.stack[j].size() > limit) return false;
+    }
+    return true;
+}
+
+bool IsWitnessStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs, const std::string& reason_prefix, std::string& out_reason, const ignore_rejects_type& ignore_rejects, bool pq_checksig_active)
 {
     if (tx.IsCoinBase())
         return true; // Coinbases are skipped
@@ -476,12 +496,18 @@ bool IsWitnessStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs,
             return false;
         }
 
-        if (GetSerializeSize(tx.vin[i].scriptWitness.stack) > g_script_size_policy_limit) {
+        // A standard OP_CHECKSIGPQVERIFY spend is bounded by its template
+        // instead of the default limits below.
+        const bool pq_template{pq_checksig_active && witnessversion == 0 &&
+                               witnessprogram.size() == WITNESS_V0_SCRIPTHASH_SIZE &&
+                               IsStandardPQWitness(tx.vin[i].scriptWitness)};
+
+        if (!pq_template && GetSerializeSize(tx.vin[i].scriptWitness.stack) > g_script_size_policy_limit) {
             MaybeReject("witness-size");
         }
 
         // Check P2WSH standard limits
-        if (witnessversion == 0 && witnessprogram.size() == WITNESS_V0_SCRIPTHASH_SIZE) {
+        if (!pq_template && witnessversion == 0 && witnessprogram.size() == WITNESS_V0_SCRIPTHASH_SIZE) {
             if (tx.vin[i].scriptWitness.stack.back().size() > MAX_STANDARD_P2WSH_SCRIPT_SIZE)
                 MaybeReject("script-size");
             size_t sizeWitnessStack = tx.vin[i].scriptWitness.stack.size() - 1;

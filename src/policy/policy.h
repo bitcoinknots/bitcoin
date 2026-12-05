@@ -219,7 +219,13 @@ bool AreInputsStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs,
 *
 * Also enforce a maximum stack item size limit and no annexes for tapscript spends.
 */
-bool IsWitnessStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs, const std::string& reason_prefix, std::string& out_reason, const ignore_rejects_type& ignore_rejects=empty_ignore_rejects);
+/**
+ * pq_checksig_active: OP_CHECKSIGPQVERIFY applies to the next block. Only then
+ * may a P2WSH input whose witness script is a standard PQ template (see
+ * MatchPQTemplate) carry chunks of up to PQ_CHUNK_SIZE bytes, in place of
+ * the default P2WSH and witness size limits.
+ */
+bool IsWitnessStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs, const std::string& reason_prefix, std::string& out_reason, const ignore_rejects_type& ignore_rejects=empty_ignore_rejects, bool pq_checksig_active=false);
 /**
  * Check whether this transaction spends any witness program but P2A, including not-yet-defined ones.
  * May return `false` early for consensus-invalid transactions.
