@@ -37,6 +37,7 @@ add_executable(bench_bitcoin
   parse_hex.cpp
   peer_eviction.cpp
   poly1305.cpp
+  pq_checksig.cpp
   pool.cpp
   prevector.cpp
   random.cpp
@@ -62,6 +63,7 @@ target_link_libraries(bench_bitcoin
   test_util
   $<TARGET_NAME_IF_EXISTS:bitcoinconsensus>
   bitcoin_node
+  bitcoin_pq_sign
   Boost::headers
 )
 
