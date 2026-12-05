@@ -9,8 +9,12 @@
 #include <crypto/sha1.h>
 #include <crypto/sha256.h>
 #include <pubkey.h>
+#include <script/pq.h>
 #include <script/script.h>
 #include <uint256.h>
+
+#include <array>
+#include <cstring>
 
 typedef std::vector<unsigned char> valtype;
 
@@ -405,6 +409,85 @@ static bool EvalChecksigTapscript(const valtype& sig, const valtype& pubkey, Scr
  * A return value of false means the script fails entirely. When true is returned, the
  * success variable indicates whether the signature check itself succeeded.
  */
+/** OP_CHECKSIGPQVERIFY (REGTEST PROTOTYPE, see doc/pq-checksig-regtest.md).
+ *
+ * Stack, top last, all left in place (NOP semantics, like CLTV/CSV):
+ *
+ *   <sig_1> .. <sig_m> <pk_1> .. <pk_k> <alg> <m> <k> <pk_hash>
+ *
+ * sig = sig_1 || .. || sig_m, whose last byte is the hash type;
+ * pk  = pk_1  || .. || pk_k, with SHA256(pk) == pk_hash.
+ * Every chunk but the last of each group is exactly PQ_CHUNK_SIZE bytes.
+ *
+ * <alg> <m> <k> <pk_hash> must be written in the script itself: the four
+ * opcodes right before OP_CHECKSIGPQVERIFY must be pushes (operands_in_script).
+ * Being consecutive pushes right before an executed opcode, they were executed
+ * too and are exactly the top four stack items. This ties the algorithm that
+ * runs to the one GetPQSigOpCost() charges, and makes every verification pay
+ * for its own operands in script bytes.
+ */
+static_assert(OP_16 == 0x60 && OP_RESERVED == 0x50, "IsPQOperandPush() hardcodes these opcode values");
+
+static bool EvalCheckSigPQVerify(const std::vector<valtype>& stack, bool operands_in_script, CScript::const_iterator pbegincodehash, CScript::const_iterator pend, unsigned int flags, const BaseSignatureChecker& checker, SigVersion sigversion, bool fRequireMinimal, ScriptError* serror)
+{
+    if (sigversion != SigVersion::WITNESS_V0) return set_error(serror, SCRIPT_ERR_PQ_SIGVERSION);
+    if (!operands_in_script) return set_error(serror, SCRIPT_ERR_PQ_OPERANDS);
+    if (stack.size() < 4) return set_error(serror, SCRIPT_ERR_INVALID_STACK_OPERATION);
+    const auto top{[&](int i) -> const valtype& { return stack[stack.size() + i]; }};
+
+    const int64_t alg{CScriptNum(top(-4), fRequireMinimal).GetInt64()};
+    if (!IsKnownPQAlgorithm(alg)) {
+        // Unknown algorithms succeed, so that new ones can be added by soft
+        // fork; policy refuses them, as with upgradable NOPs.
+        if (flags & SCRIPT_VERIFY_DISCOURAGE_UPGRADABLE_NOPS) return set_error(serror, SCRIPT_ERR_DISCOURAGE_UPGRADABLE_PQ_ALG);
+        return true;
+    }
+
+    const int64_t n_sig{CScriptNum(top(-3), fRequireMinimal).GetInt64()};
+    const int64_t n_pk{CScriptNum(top(-2), fRequireMinimal).GetInt64()};
+    const valtype& pk_hash{top(-1)};
+    if (n_sig < 1 || n_sig > PQ_MAX_CHUNKS || n_pk < 1 || n_pk > PQ_MAX_CHUNKS) return set_error(serror, SCRIPT_ERR_PQ_CHUNKS);
+    if (stack.size() < size_t(4 + n_sig + n_pk)) return set_error(serror, SCRIPT_ERR_INVALID_STACK_OPERATION);
+    if (pk_hash.size() != CSHA256::OUTPUT_SIZE) return set_error(serror, SCRIPT_ERR_PQ_PUBKEYHASH);
+
+    // Concatenate a group of chunks, enforcing the canonical split.
+    const auto join{[&](int first, int count, std::vector<unsigned char>& out) {
+        for (int i = 0; i < count; ++i) {
+            const valtype& chunk{top(first + i)};
+            const bool last{i == count - 1};
+            if (last ? (chunk.empty() || chunk.size() > PQ_CHUNK_SIZE) : chunk.size() != PQ_CHUNK_SIZE) return false;
+            out.insert(out.end(), chunk.begin(), chunk.end());
+        }
+        return true;
+    }};
+    std::vector<unsigned char> sig, pk;
+    sig.reserve(n_sig * PQ_CHUNK_SIZE);
+    pk.reserve(n_pk * PQ_CHUNK_SIZE);
+    if (!join(-int(4 + n_pk + n_sig), int(n_sig), sig) || !join(-int(4 + n_pk), int(n_pk), pk)) {
+        return set_error(serror, SCRIPT_ERR_PQ_CHUNKS);
+    }
+    // Each known algorithm fixes its public key size. Checked here, before the
+    // signature cache can be consulted, so validity never depends on it.
+    if (pk.size() != PQPubKeySize(alg)) return set_error(serror, SCRIPT_ERR_PQ_PUBKEY_SIZE);
+
+    unsigned char hash[CSHA256::OUTPUT_SIZE];
+    CSHA256().Write(pk.data(), pk.size()).Finalize(hash);
+    if (std::memcmp(hash, pk_hash.data(), sizeof(hash)) != 0) return set_error(serror, SCRIPT_ERR_PQ_PUBKEYHASH);
+
+    // Only SIGHASH_ALL, or its SIGHASH_UNIFIED form where those rules apply.
+    const unsigned char hashtype{sig.back()};
+    const bool unified{SighashRulesFromFlags(flags) == SighashRules::UNIFIED};
+    if (hashtype != SIGHASH_ALL && !(unified && hashtype == (SIGHASH_ALL | SIGHASH_UNIFIED))) {
+        return set_error(serror, SCRIPT_ERR_PQ_HASHTYPE);
+    }
+
+    const CScript scriptCode(pbegincodehash, pend);
+    if (!checker.CheckPQSignature(alg, sig, pk, scriptCode, sigversion, SighashRulesFromFlags(flags))) {
+        return set_error(serror, SCRIPT_ERR_PQ_SIG);
+    }
+    return true;
+}
+
 static bool EvalChecksig(const valtype& sig, const valtype& pubkey, CScript::const_iterator pbegincodehash, CScript::const_iterator pend, ScriptExecutionData& execdata, unsigned int flags, const BaseSignatureChecker& checker, SigVersion sigversion, ScriptError* serror, bool& success)
 {
     switch (sigversion) {
@@ -452,6 +535,11 @@ bool EvalScript(std::vector<std::vector<unsigned char> >& stack, const CScript& 
 
     const unsigned int max_element_size = (flags & SCRIPT_VERIFY_REDUCED_ELEMENT_SIZE) ? MAX_SCRIPT_ELEMENT_SIZE_REDUCED : MAX_SCRIPT_ELEMENT_SIZE;
 
+    // Number of push opcodes parsed consecutively right before the current one
+    // (for OP_CHECKSIGPQVERIFY's operands).
+    unsigned int pushes_before{0};
+    unsigned int pushes_run{0};
+
     try
     {
         for (; pc < pend; ++opcode_pos) {
@@ -462,6 +550,8 @@ bool EvalScript(std::vector<std::vector<unsigned char> >& stack, const CScript& 
             //
             if (!script.GetOp(pc, opcode, vchPushValue))
                 return set_error(serror, SCRIPT_ERR_BAD_OPCODE);
+            pushes_before = pushes_run;
+            pushes_run = IsPQOperandPush(opcode) ? pushes_run + 1 : 0;
             if (vchPushValue.size() > max_element_size)
                 return set_error(serror, SCRIPT_ERR_PUSH_SIZE);
 
@@ -610,8 +700,20 @@ bool EvalScript(std::vector<std::vector<unsigned char> >& stack, const CScript& 
                     break;
                 }
 
+                case OP_CHECKSIGPQVERIFY:
+                {
+                    if (!(flags & SCRIPT_VERIFY_PQ_CHECKSIG)) {
+                        // not enabled; treat as a NOP10
+                        if (flags & SCRIPT_VERIFY_DISCOURAGE_UPGRADABLE_NOPS)
+                            return set_error(serror, SCRIPT_ERR_DISCOURAGE_UPGRADABLE_NOPS);
+                        break;
+                    }
+                    if (!EvalCheckSigPQVerify(stack, pushes_before >= 4, pbegincodehash, pend, flags, checker, sigversion, fRequireMinimal, serror)) return false;
+                    break;
+                }
+
                 case OP_NOP1: case OP_NOP4: case OP_NOP5:
-                case OP_NOP6: case OP_NOP7: case OP_NOP8: case OP_NOP9: case OP_NOP10:
+                case OP_NOP6: case OP_NOP7: case OP_NOP8: case OP_NOP9:
                 {
                     if (flags & SCRIPT_VERIFY_DISCOURAGE_UPGRADABLE_NOPS)
                         return set_error(serror, SCRIPT_ERR_DISCOURAGE_UPGRADABLE_NOPS);
@@ -1930,6 +2032,32 @@ bool GenericTransactionSignatureChecker<T>::CheckSchnorrSignature(Span<const uns
 }
 
 template <class T>
+bool GenericTransactionSignatureChecker<T>::CheckPQSignature(int64_t alg, Span<const unsigned char> sig_in, Span<const unsigned char> pk, const CScript& scriptCode, SigVersion sigversion, SighashRules sighash_rules) const
+{
+    if (sigversion != SigVersion::WITNESS_V0 || sig_in.empty()) return false;
+    Span<const unsigned char> sig{sig_in};
+    const int32_t nHashType{SpanPopBack(sig)};
+    if (m_require_sighash_all && (nHashType & ~SIGHASH_UNIFIED) != SIGHASH_ALL) return false;
+    if (amount < 0) return HandleMissingData(m_mdb);
+
+    uint256 sighash;
+    if (sighash_rules == SighashRules::UNIFIED && (nHashType & SIGHASH_UNIFIED)) {
+        if (!this->txdata) return HandleMissingData(m_mdb);
+        if (!SignatureHashUnified(sighash, scriptCode, *txTo, nIn, nHashType, sigversion, *this->txdata, nullptr, m_mdb)) return false;
+    } else {
+        // BIP143 signature hash, as for an ECDSA signature in the same script.
+        sighash = SignatureHash(scriptCode, *txTo, nIn, nHashType, amount, sigversion, this->txdata, &m_sighash_cache);
+    }
+    return VerifyPQSignature(alg, sig, pk, sighash);
+}
+
+template <class T>
+bool GenericTransactionSignatureChecker<T>::VerifyPQSignature(int64_t alg, Span<const unsigned char> sig, Span<const unsigned char> pk, const uint256& sighash) const
+{
+    return PQVerifySignature(alg, sig, pk, sighash);
+}
+
+template <class T>
 bool GenericTransactionSignatureChecker<T>::CheckLockTime(const CScriptNum& nLockTime) const
 {
     // There are two kinds of nLockTime: lock-by-blockheight
@@ -2335,7 +2463,31 @@ bool VerifyScript(const CScript& scriptSig, const CScript& scriptPubKey, const C
     return set_success(serror);
 }
 
-size_t static WitnessSigOps(int witversion, const std::vector<unsigned char>& witprogram, const CScriptWitness& witness)
+size_t GetPQSigOpCost(const CScript& script)
+{
+    // Charge every OP_CHECKSIGPQVERIFY by algorithm. EvalScript requires the
+    // four opcodes before it to be pushes, <alg> <m> <k> <pk_hash>, so the
+    // algorithm that runs is the one read here. An algorithm not written as
+    // OP_1..OP_16, or an opcode that cannot execute (operands not in the
+    // script), is charged as unknown: the maximum.
+    size_t cost{0};
+    std::array<int64_t, 4> recent{-1, -1, -1, -1}; // small-int value per opcode, -1 if none
+    unsigned int pushes_run{0};
+    CScript::const_iterator pc{script.begin()};
+    opcodetype opcode;
+    std::vector<unsigned char> data;
+    while (pc < script.end()) {
+        if (!script.GetOp(pc, opcode, data)) break;
+        if (opcode == OP_CHECKSIGPQVERIFY) cost += PQSigOpCost(pushes_run >= 4 ? recent[0] : -1);
+        int64_t value{-1};
+        if (opcode >= OP_1 && opcode <= OP_16) value = CScript::DecodeOP_N(opcode);
+        recent = {recent[1], recent[2], recent[3], value};
+        pushes_run = IsPQOperandPush(opcode) ? pushes_run + 1 : 0;
+    }
+    return cost;
+}
+
+size_t static WitnessSigOps(int witversion, const std::vector<unsigned char>& witprogram, const CScriptWitness& witness, unsigned int flags)
 {
     if (witversion == 0) {
         if (witprogram.size() == WITNESS_V0_KEYHASH_SIZE)
@@ -2343,7 +2495,9 @@ size_t static WitnessSigOps(int witversion, const std::vector<unsigned char>& wi
 
         if (witprogram.size() == WITNESS_V0_SCRIPTHASH_SIZE && witness.stack.size() > 0) {
             CScript subscript(witness.stack.back().begin(), witness.stack.back().end());
-            return subscript.GetSigOpCount(true);
+            size_t sigops{subscript.GetSigOpCount(true)};
+            if (flags & SCRIPT_VERIFY_PQ_CHECKSIG) sigops += GetPQSigOpCost(subscript);
+            return sigops;
         }
     }
 
@@ -2363,7 +2517,7 @@ size_t CountWitnessSigOps(const CScript& scriptSig, const CScript& scriptPubKey,
     int witnessversion;
     std::vector<unsigned char> witnessprogram;
     if (scriptPubKey.IsWitnessProgram(witnessversion, witnessprogram)) {
-        return WitnessSigOps(witnessversion, witnessprogram, witness ? *witness : witnessEmpty);
+        return WitnessSigOps(witnessversion, witnessprogram, witness ? *witness : witnessEmpty, flags);
     }
 
     if (scriptPubKey.IsPayToScriptHash() && scriptSig.IsPushOnly()) {
@@ -2375,7 +2529,7 @@ size_t CountWitnessSigOps(const CScript& scriptSig, const CScript& scriptPubKey,
         }
         CScript subscript(data.begin(), data.end());
         if (subscript.IsWitnessProgram(witnessversion, witnessprogram)) {
-            return WitnessSigOps(witnessversion, witnessprogram, witness ? *witness : witnessEmpty);
+            return WitnessSigOps(witnessversion, witnessprogram, witness ? *witness : witnessEmpty, flags);
         }
     }
 

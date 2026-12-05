@@ -52,6 +52,7 @@ add_library(bitcoinkernel
   ../random.cpp
   ../randomenv.cpp
   ../script/interpreter.cpp
+  ../script/pq.cpp
   ../script/script.cpp
   ../script/script_error.cpp
   ../script/sigcache.cpp
@@ -96,6 +97,7 @@ target_link_libraries(bitcoinkernel
     external_lib_interface
     bitcoin_clientversion
     bitcoin_crypto
+    bitcoin_pq_verify
     leveldb
     secp256k1
     $<TARGET_NAME_IF_EXISTS:USDT::headers>
