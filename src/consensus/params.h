@@ -29,8 +29,10 @@ enum BuriedDeployment : int16_t {
     DEPLOYMENT_CSV,
     DEPLOYMENT_SEGWIT,
     DEPLOYMENT_BLAKE2B,
+    // OP_CHECKSIGPQVERIFY (regtest prototype). Never scheduled outside regtest.
+    DEPLOYMENT_PQCHECKSIG,
 };
-constexpr bool ValidDeployment(BuriedDeployment dep) { return dep <= DEPLOYMENT_BLAKE2B; }
+constexpr bool ValidDeployment(BuriedDeployment dep) { return dep <= DEPLOYMENT_PQCHECKSIG; }
 
 enum DeploymentPos : uint16_t {
     DEPLOYMENT_TESTDUMMY,
@@ -138,6 +140,10 @@ struct Params {
     /** Block height at which BLAKE2b hardfork becomes active */
     int Blake2bHeight{std::numeric_limits<int>::max()};
     std::vector<unsigned char> Blake2bHeadline;
+    /** Block height at which OP_CHECKSIGPQVERIFY becomes active. REGTEST
+     *  PROTOTYPE: left unscheduled on every network; only regtest can set it,
+     *  through -testactivationheight=pqchecksig@<height>. */
+    int PQChecksigHeight{std::numeric_limits<int>::max()};
     uint8_t Blake2bTargetShift{20};
     /**
      * RDTS (BIP110 ReducedData Temporary Softfork) deployment expiry.
@@ -231,6 +237,8 @@ struct Params {
             return SegwitHeight;
         case DEPLOYMENT_BLAKE2B:
             return Blake2bHeight;
+        case DEPLOYMENT_PQCHECKSIG:
+            return PQChecksigHeight;
         } // no default case, so the compiler can warn about missing cases
         return std::numeric_limits<int>::max();
     }
