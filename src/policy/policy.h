@@ -84,6 +84,16 @@ static constexpr size_t UNPROVEN_KEYS_PER_SCRIPT{7};
  * with a 3-of-4 recovery, ab26dd160a160ffa291e3f4f0c14edbfb186947584c90a639119a2b2c893913e), so twice that.
  */
 static constexpr size_t MAX_UNPROVEN_KEYS_PER_TX{16};
+/**
+ * Unproven keys a script may leave free when its spend verified no signature at all. Such a spend proves
+ * none of its keys: a multisig at threshold 0, however the 0 is written, or one that fails into an
+ * OP_NOT, is anyone-can-spend, and its keys are free payload. Past this many they get neither
+ * UNPROVEN_KEYS_PER_SCRIPT nor MAX_UNPROVEN_KEYS_PER_TX: each counts its own bytes as data. One, since a
+ * lightning anchor (<key> OP_CHECKSIG OP_IFDUP OP_NOTIF 16 OP_CHECKSEQUENCEVERIFY OP_ENDIF) is swept by
+ * anyone with an empty signature, often many to a transaction. From block 973074 to 983906 the only
+ * real spend with none verified that left more was a 0-of-3 anyone-can-spend (block 982753), one input.
+ */
+static constexpr size_t UNPROVEN_KEYS_WITHOUT_SIGNATURE{1};
 /** Default for -rejecttokens */
 static constexpr bool DEFAULT_REJECT_TOKENS{true};
 /** Default for -subdustfeepenalty */

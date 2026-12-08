@@ -11,3 +11,10 @@ Policy
   script that leaves 8, such as a 5-of-9 with a 3-of-4 recovery. The new
   `-rejectunprovenkeys` option (default: 1, reset by `-corepolicy`) turns
   this off; the count within each script is unchanged.
+- A witness script whose spend verified no signature at all proves none of
+  its keys: a multisig at threshold 0 (however the 0 is written), or one that
+  fails into an `OP_NOT`, is anyone-can-spend. Such an input keeps one key
+  free, as a lightning anchor swept with an empty signature needs, and counts
+  every other key it carries in full, its own bytes each, outside the 7 a
+  script and the 16 a transaction. An input with any signature verified is
+  counted as before. Off with `-rejectunprovenkeys=0`.

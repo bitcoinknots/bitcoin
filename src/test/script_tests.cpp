@@ -2422,10 +2422,12 @@ BOOST_AUTO_TEST_CASE(script_DatacarrierBytes_tx_verified_keys)
         BOOST_CHECK_EQUAL(0U, DatacarrierBytes(tx, view).first);
         BOOST_CHECK_EQUAL(132U, DatacarrierBytes(tx, view, &verified_both).first);
         // Sets crossed over the inputs: input 1 verified all of its keys, input 0 verified none of its own.
+        // An input that verified no signature at all keeps one key free and counts the rest in full
+        // (UNPROVEN_KEYS_WITHOUT_SIGNATURE): two of the 1-of-3's keys, and 14 of the decoy's 15.
         const std::vector<VerifiedKeys> crossed{VerifiedKeys{}, KeysUpTo(15)};
-        BOOST_CHECK_EQUAL(0U, DatacarrierBytes(tx, view, &crossed).first);
+        BOOST_CHECK_EQUAL(66U, DatacarrierBytes(tx, view, &crossed).first);
         const std::vector<VerifiedKeys> only_first_input{KeysUpTo(15), VerifiedKeys{}};
-        BOOST_CHECK_EQUAL(165U, DatacarrierBytes(tx, view, &only_first_input).first);
+        BOOST_CHECK_EQUAL(14U * 33, DatacarrierBytes(tx, view, &only_first_input).first);
     }
     // And in input 0 only, with the honest one after it.
     {
@@ -2648,8 +2650,9 @@ BOOST_AUTO_TEST_CASE(script_DatacarrierBytes_tx_unproven_keys)
         BOOST_CHECK_EQUAL(static_first, (100 * (10 - floor_keys) - tx_keys) * 33);
         BOOST_CHECK_EQUAL(DatacarrierBytes(tx, coins, &last, &cache).first, static_first);
         BOOST_CHECK_EQUAL(DatacarrierBytes(tx, coins, &last).first, static_first);
-        // With nothing verified the per-script count adds one key an input too (11 past its 10)
-        const size_t none_first{(100 * (11 - floor_keys) - tx_keys) * 33 + 100 * 33};
+        // With nothing verified no signature ran, so each input keeps one key free and counts the other
+        // 10 in full, outside the floor and the transaction's 16
+        const size_t none_first{100 * 10 * 33};
         BOOST_CHECK_EQUAL(DatacarrierBytes(tx, coins, &none, &cache).first, none_first);
         BOOST_CHECK_EQUAL(DatacarrierBytes(tx, coins, &none).first, none_first);
     }
@@ -2675,9 +2678,203 @@ BOOST_AUTO_TEST_CASE(script_DatacarrierBytes_tx_unproven_keys)
         BOOST_CHECK_EQUAL(cache[0].unproven_keys, 10 - floor_keys);
         BOOST_CHECK_EQUAL(DatacarrierBytes(tx, coins, &last, &cache).first, static_first);
         BOOST_CHECK_EQUAL(DatacarrierBytes(tx, coins, &last).first, static_first);
-        const size_t none_first{(4 * (10 - floor_keys) + 3 * (11 - floor_keys) - tx_keys) * 33 + 3 * 33};
+        // With nothing verified each P2WSH input verified no signature: 10 of its keys count in full, and
+        // only the P2SH inputs' 12 past the floor are left to the transaction's 16
+        const size_t none_first{3 * 10 * 33};
         BOOST_CHECK_EQUAL(DatacarrierBytes(tx, coins, &none, &cache).first, none_first);
         BOOST_CHECK_EQUAL(DatacarrierBytes(tx, coins, &none).first, none_first);
+    }
+}
+
+/** 33 byte pushes numbered first to last inclusive, the keys MultisigScript and KeysUpTo use. */
+static std::vector<std::vector<unsigned char>> KeyPushes(const int last, const int first = 1, const size_t key_size = 33)
+{
+    std::vector<std::vector<unsigned char>> keys;
+    for (int i{first}; i <= last; ++i) keys.emplace_back(key_size, i);
+    return keys;
+}
+
+BOOST_AUTO_TEST_CASE(script_DatacarrierBytes_tx_no_signature)
+{
+    BOOST_CHECK_EQUAL(UNPROVEN_KEYS_WITHOUT_SIGNATURE, 1U);
+    BOOST_REQUIRE(g_reject_unproven_keys);
+    CCoinsView dummy;
+
+    // One spend of a witness script: the items before the script, P2WSH or a depth-0 tapscript leaf, and the
+    // keys a signature verified against while it ran.
+    struct Spend {
+        CScript script;
+        std::vector<std::vector<unsigned char>> items;
+        VerifiedKeys verified;
+        bool tapscript{false};
+    };
+    // The recount of a transaction of these spends, cached and uncached alike, and its static count
+    const auto first = [&](const std::vector<Spend>& spends, size_t* static_first = nullptr) {
+        CCoinsViewCache coins{&dummy};
+        CMutableTransaction mtx;
+        std::vector<VerifiedKeys> keys;
+        for (const Spend& spend : spends) {
+            const COutPoint prevout{Txid::FromUint256(uint256::ONE), uint32_t(mtx.vin.size())};
+            CTxIn& txin{mtx.vin.emplace_back(prevout)};
+            txin.scriptWitness.stack = spend.items;
+            txin.scriptWitness.stack.emplace_back(spend.script.begin(), spend.script.end());
+            CScript spk;
+            if (spend.tapscript) {
+                txin.scriptWitness.stack.emplace_back(33, 0xc0);
+                spk = CScript() << OP_1 << std::vector<unsigned char>(32, 9);
+            } else {
+                spk = GetScriptForDestination(WitnessV0ScriptHash{spend.script});
+            }
+            coins.AddCoin(prevout, Coin{CTxOut{1000, spk}, 1, false}, false);
+            keys.push_back(spend.verified);
+        }
+        mtx.vout.emplace_back(1000, CScript() << OP_TRUE);
+        const CTransaction tx{mtx};
+        std::vector<DatacarrierInputCache> cache;
+        const size_t s{DatacarrierBytes(tx, coins, /*verified_keys=*/nullptr, &cache).first};
+        if (static_first) *static_first = s;
+        const size_t recount{DatacarrierBytes(tx, coins, &keys, &cache).first};
+        BOOST_CHECK_EQUAL(recount, DatacarrierBytes(tx, coins, &keys).first);
+        return recount;
+    };
+    const auto copies = [](const Spend& spend, const size_t n) { return std::vector<Spend>(n, spend); };
+    const std::vector<unsigned char> none{};
+    const std::vector<unsigned char> sig(72, 1);
+
+    // A 0-of-k: one key stays free, the rest count 33 bytes each. #527 alone lets 0-of-7 through, the static
+    // count too, since 7 is within both allowances.
+    for (const auto& [k, want] : std::vector<std::pair<int, size_t>>{{1, 0}, {2, 33}, {3, 66}, {7, 198}, {10, 297}}) {
+        size_t static_first{0};
+        BOOST_CHECK_EQUAL(first({{MultisigScript(0, k), {none}, {}}}, &static_first), want);
+        BOOST_CHECK_EQUAL(static_first, 0U);
+    }
+    // Block 982753's 0-of-3, one input, stays under -datacarriersize's 83 bytes; two of them do not
+    BOOST_CHECK_EQUAL(first(copies({MultisigScript(0, 3), {none}, {}}, 2)), 132U);
+    // 0-of-1 inputs are the anchor's case, one key each, and stay free however many there are
+    BOOST_CHECK_EQUAL(first(copies({MultisigScript(0, 1), {none}, {}}, 500)), 0U);
+    // -rejectunprovenkeys=0 turns it off with the rest of #527
+    g_reject_unproven_keys = false;
+    BOOST_CHECK_EQUAL(first({{MultisigScript(0, 7), {none}, {}}}), 0U);
+    g_reject_unproven_keys = true;
+
+    // However the 0 is written: from the witness, computed, or a failed check turned around
+    {
+        CScript witness_m;
+        for (const auto& key : KeyPushes(7)) witness_m << key;
+        witness_m << 7 << OP_CHECKMULTISIG;
+        BOOST_CHECK_EQUAL(first({{witness_m, {none, none}, {}}}), 198U);
+        CScript computed{CScript() << OP_1 << OP_1 << OP_SUB};
+        computed.insert(computed.end(), witness_m.begin(), witness_m.end());
+        BOOST_CHECK_EQUAL(first({{computed, {none}, {}}}), 198U);
+        CScript negated{MultisigScript(1, 7)};
+        negated << OP_NOT;
+        BOOST_CHECK_EQUAL(first({{negated, {none, none}, {}}}), 198U);
+    }
+
+    // Tapscript multi_a at threshold 0, and with OP_NOT for the threshold: 32 byte keys, 7 x 32 less 33
+    {
+        BOOST_CHECK_EQUAL(first({{MultiAScript(0, 7), std::vector<std::vector<unsigned char>>(7), {}, true}}), 7U * 32 - 33);
+        CScript not_a{CScript() << std::vector<unsigned char>(32, 1) << OP_CHECKSIG};
+        for (int i{2}; i <= 7; ++i) not_a << std::vector<unsigned char>(32, i) << OP_CHECKSIGADD;
+        not_a << OP_NOT;
+        BOOST_CHECK_EQUAL(first({{not_a, std::vector<std::vector<unsigned char>>(7), {}, true}}), 7U * 32 - 33);
+        // multi_a 0-of-1 is one key: free
+        BOOST_CHECK_EQUAL(first(copies({MultiAScript(0, 1), {none}, {}, true}, 50)), 0U);
+        // and a real 1-of-7 with its signature verified keeps #527's allowance: 6 unproven, under the floor
+        std::vector<std::vector<unsigned char>> one_sig(6);
+        one_sig.emplace_back(64, 1);
+        BOOST_CHECK_EQUAL(first(copies({MultiAScript(1, 7), one_sig, KeysUpTo(1, 32), true}, 50)), 0U);
+    }
+
+    // One verified signature anywhere in the input restores #527's allowance: the same 0-of-7 behind a
+    // signed key, and a 1-of-8 whose one signature verified (7 unproven, the floor)
+    {
+        CScript signed_zero{CScript() << std::vector<unsigned char>(33, 99) << OP_CHECKSIGVERIFY};
+        const CScript zero_of_seven{MultisigScript(0, 7)};
+        signed_zero.insert(signed_zero.end(), zero_of_seven.begin(), zero_of_seven.end());
+        VerifiedKeys key99;
+        key99.emplace(33, 99);
+        BOOST_CHECK_EQUAL(first(copies({signed_zero, {none, sig}, key99}, 50)), 0U);
+        BOOST_CHECK_EQUAL(first(copies({MultisigScript(1, 8), {none, sig}, KeysUpTo(8, 33, 8)}, 50)), 0U);
+        // the same 1-of-8 with nothing verified is the anyone-can-spend case: 7 keys in full an input
+        BOOST_CHECK_EQUAL(first({{MultisigScript(1, 8), {none, none}, {}}}), 7U * 33);
+    }
+
+    // The lightning anchor, swept by anyone with an empty signature: one key, untouched, 30 to a transaction
+    {
+        CScript anchor{CScript() << std::vector<unsigned char>(33, 2) << OP_CHECKSIG << OP_IFDUP << OP_NOTIF << 16 << OP_CHECKSEQUENCEVERIFY << OP_ENDIF};
+        BOOST_CHECK_EQUAL(first(copies({anchor, {none}, {}}, 30)), 0U);
+    }
+
+    // Keys in a branch that did not run. With a signature verified elsewhere in the input they stay under
+    // #527's allowance: Liquid's 2-of-3 recovery, behind the 11-of-15 it signs, 34 to a transaction.
+    // With no signature verified the input proves none of its keys, run or not, so they count in full.
+    {
+        CScript liquid{CScript() << 11};
+        for (const auto& key : KeyPushes(15)) liquid << key;
+        liquid << 15 << OP_CHECKMULTISIG << OP_IFDUP << OP_NOTIF << 8064 << OP_CHECKSEQUENCEVERIFY << OP_VERIFY << 2;
+        for (const auto& key : KeyPushes(18, 16)) liquid << key;
+        liquid << 3 << OP_CHECKMULTISIG << OP_ENDIF;
+        std::vector<std::vector<unsigned char>> sigs{none};
+        for (int i{0}; i < 11; ++i) sigs.push_back(sig);
+        BOOST_CHECK_EQUAL(first(copies({liquid, sigs, KeysUpTo(11)}, 34)), 0U);
+
+        CScript untaken_signed{CScript() << OP_IF << OP_0};
+        for (const auto& key : KeyPushes(7)) untaken_signed << key;
+        untaken_signed << 7 << OP_CHECKMULTISIG << OP_ELSE << std::vector<unsigned char>(33, 99) << OP_CHECKSIG << OP_ENDIF;
+        VerifiedKeys key99;
+        key99.emplace(33, 99);
+        BOOST_CHECK_EQUAL(first(copies({untaken_signed, {sig, none}, key99}, 2)), 0U);
+
+        CScript untaken_unsigned{CScript() << OP_IF << OP_0};
+        for (const auto& key : KeyPushes(7)) untaken_unsigned << key;
+        untaken_unsigned << 7 << OP_CHECKMULTISIG << OP_ELSE << OP_1 << OP_ENDIF;
+        BOOST_CHECK_EQUAL(first({{untaken_unsigned, {none}, {}}}), 198U);
+    }
+
+    // Block 980198's vault, spent by its timelocked 2-of-3 after the first 2-of-3 failed: two signatures
+    // verified, 10 unproven, 3 past the floor, so two inputs stay within the transaction's 16
+    {
+        CScript vault{CScript() << 2};
+        for (const auto& key : KeyPushes(3)) vault << key;
+        vault << 3 << OP_CHECKMULTISIG << OP_NOTIF << 2;
+        for (const auto& key : KeyPushes(6, 4)) vault << key;
+        vault << 3 << OP_CHECKMULTISIGVERIFY << 10 << OP_CHECKSEQUENCEVERIFY << OP_ELSE << 3;
+        for (const auto& key : KeyPushes(12, 7)) vault << key;
+        vault << 6 << OP_CHECKMULTISIG << OP_ENDIF;
+        BOOST_CHECK_EQUAL(first(copies({vault, {none, sig, sig, none, none, none}, KeysUpTo(5, 33, 4)}, 2)), 0U);
+    }
+
+    // A 1-of-1 multisig, signed
+    BOOST_CHECK_EQUAL(first(copies({MultisigScript(1, 1), {none, sig}, KeysUpTo(1)}, 100)), 0U);
+
+    // The keys of an input that verified nothing are counted in full and not left to the transaction's 16:
+    // five 1-of-11 inputs with their key verified are 15 past the floor and count nothing, and a 0-of-10
+    // beside them counts its 9 in full without pushing them over
+    {
+        std::vector<Spend> spends{copies({MultisigScript(1, 11), {none, sig}, KeysUpTo(11, 33, 11)}, 5)};
+        BOOST_CHECK_EQUAL(first(spends), 0U);
+        spends.push_back({MultisigScript(0, 10), {none}, {}});
+        BOOST_CHECK_EQUAL(first(spends), 9U * 33);
+    }
+
+    // A legacy P2SH input takes its script from the scriptSig and is never recounted, so it keeps the static
+    // count: not covered
+    {
+        CCoinsViewCache coins{&dummy};
+        CMutableTransaction mtx;
+        const CScript redeem{MultisigScript(0, 7)};
+        const COutPoint prevout{Txid::FromUint256(uint256::ONE), 0};
+        mtx.vin.emplace_back(prevout);
+        mtx.vin.back().scriptSig = CScript() << OP_0 << std::vector<unsigned char>(redeem.begin(), redeem.end());
+        mtx.vin.emplace_back(COutPoint{Txid::FromUint256(uint256::ONE), 1});
+        const CScript zero_of_one{MultisigScript(0, 1)};
+        mtx.vin.back().scriptWitness.stack = {none, std::vector<unsigned char>(zero_of_one.begin(), zero_of_one.end())};
+        coins.AddCoin(prevout, Coin{CTxOut{1000, GetScriptForDestination(ScriptHash{redeem})}, 1, false}, false);
+        coins.AddCoin(mtx.vin.back().prevout, Coin{CTxOut{1000, GetScriptForDestination(WitnessV0ScriptHash{zero_of_one})}, 1, false}, false);
+        mtx.vout.emplace_back(1000, CScript() << OP_TRUE);
+        const std::vector<VerifiedKeys> keys(2);
+        BOOST_CHECK_EQUAL(DatacarrierBytes(CTransaction{mtx}, coins, &keys).first, 0U);
     }
 }
 

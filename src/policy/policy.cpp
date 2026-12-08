@@ -723,6 +723,15 @@ std::pair<size_t, size_t> DatacarrierBytes(const CTransaction& tx, const CCoinsV
             dcb = script.DatacarrierBytes(0, &txin.scriptWitness, FollowDeadBranches(txin), input_keys, /*reached_normal_return=*/nullptr, &count);
             past_floor = UnprovenKeysPastFloor(count, /*verified=*/input_keys != nullptr);
         }
+        // A witness script whose run verified no signature proves none of the keys it counts, whichever
+        // branch they sit in. Past UNPROVEN_KEYS_WITHOUT_SIGNATURE they get no allowance: their bytes count
+        // in full, and none of them is left to the transaction's MAX_UNPROVEN_KEYS_PER_TX.
+        if (::g_reject_unproven_keys && input_keys && input_keys->empty() && count.unverified_keys > UNPROVEN_KEYS_WITHOUT_SIGNATURE) {
+            const size_t free_bytes{UNPROVEN_KEYS_WITHOUT_SIGNATURE * CPubKey::COMPRESSED_SIZE};
+            const size_t keys_bytes{count.unverified_bytes > free_bytes ? count.unverified_bytes - free_bytes : 0};
+            dcb.first = std::max(dcb.first, keys_bytes + count.odd_bytes);
+            past_floor = 0;
+        }
         if (::g_reject_unproven_keys) unproven_keys += past_floor;
         ret.first += dcb.first;
         ret.second += dcb.second;
