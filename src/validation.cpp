@@ -1077,9 +1077,10 @@ bool MemPoolAccept::PreChecks(ATMPArgs& args, Workspace& ws)
     // Their counts only add weight, so a fee under the min relay fee on the weight alone fails the min relay
     // fee check further down whatever they find: refuse it first, so a free transaction cannot make them run.
     if (ws.m_ptx->version != TRUC_VERSION || m_pool.m_opts.truc_policy != TRUCPolicy::Enforce) {
-        CAmount modified_fee{ws.m_base_fees};
+        CAmount fee_delta{0};
         double priority_delta{0};
-        m_pool.ApplyDeltas(tx.GetHash(), priority_delta, modified_fee);
+        m_pool.ApplyDeltas(tx.GetHash(), priority_delta, fee_delta);
+        const CAmount modified_fee{SaturatingAdd(ws.m_base_fees, fee_delta)};
         const int64_t weight_vsize{GetVirtualTransactionSize(tx)};
         if (modified_fee < m_pool.m_opts.min_relay_feerate.GetFee(weight_vsize) && !args.m_ignore_rejects.count(rejectmsg_lowfee_relay)) {
             return state.Invalid(TxValidationResult::TX_MEMPOOL_POLICY, "min relay fee not met",

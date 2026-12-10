@@ -218,6 +218,13 @@ class ScriptWhitelistTest(BitcoinTestFramework):
         for node in self.nodes:
             node.prioritisetransaction(free.hash, 0, FEE)
         self.check("unknown 1-of-11 carrier, no fee, prioritised", free, [UNKNOWN, None, UNKNOWN])
+        # a stored delta can be as large as an amount gets: added to a fee it must saturate, not wrap around.
+        # Nodes 0 and 2 get the delta and still reach the shape check; they refuse there, so the fee goes no further.
+        paid = self.p2wsh_tx(ten_fakes, lambda h: [b"", ecdsa(k1, h), b"\x01"])
+        paid.rehash()
+        for node in (self.nodes[0], self.nodes[2]):
+            node.prioritisetransaction(paid.hash, 0, 2**63 - 1 - FEE // 2)
+        self.check("unknown 1-of-11 carrier, largest fee delta", paid, [UNKNOWN, None, UNKNOWN])
 
         self.log.info("A dead branch holding data: refused as unknown; node 1 relays it and logs the shape")
         dead = CScript([OP_1, OP_NOTIF, b"\xaa" * 80, OP_ENDIF, OP_1])
