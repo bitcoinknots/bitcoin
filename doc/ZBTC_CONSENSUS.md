@@ -8,6 +8,12 @@ ZBtc is exploring a Bitcoin-derived proof-of-work chain that can optionally use 
 
 AuxPoW is a proposal, not an existing capability of this fork.
 
+## 2. Selected proof-of-work hash
+
+The project owner has selected **SHA-256d (double SHA-256)** as ZBtc's proof-of-work hash family, matching Bitcoin's block proof-of-work hash construction. This is intended to make Bitcoin merged-mining participation practical without requiring Bitcoin miners to switch to a different hashing algorithm.
+
+This selection does not implement merged mining. ZBtc still requires a fully specified AuxPoW commitment and proof format, chain identifier, parent/auxiliary target relationship, validation code, miner and pool support, and adversarial tests. ZBtc nodes must validate the auxiliary proof and ZBtc's own target independently; a Bitcoin proof alone must not cause a ZBtc block to be accepted.
+
 ## 2. AuxPoW validation requirements
 
 Before implementation, the protocol must specify and test all of the following:
