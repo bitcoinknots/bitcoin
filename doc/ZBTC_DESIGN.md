@@ -14,11 +14,21 @@ The current design goals are:
 - Explore Bitcoin merged mining through an auxiliary proof-of-work (AuxPoW) design.
 - Research a one-second target block interval without treating it as a guaranteed block cadence or instant finality.
 - Explore shielded transactions based on the Zcash Orchard protocol and Halo 2 proving system.
-- Maintain a transparent, auditable monetary policy with a hard maximum supply, subject to final consensus specification.
+- Maintain a transparent monetary policy with a hard maximum supply of **21,000,000 ZBtc**, **8 decimal places**, and a **60-year target issuance period**.
 
-These are design goals. They are **not implemented features** merely because they appear in this document or in the repository description.
+These are design goals and confirmed monetary design choices. They are **not implemented features** merely because they appear in this document or in the repository description.
 
-## 2. Architectural boundaries
+## 2. Confirmed monetary design
+
+- Maximum supply: 21,000,000 ZBtc.
+- Precision: 8 decimal places (100,000,000 base units per ZBtc).
+- Maximum base-unit supply: 2,100,000,000,000,000.
+- Developer allocation: 1,100,000 ZBtc, included within the maximum supply and intended to be unlocked at launch with no lockup.
+- Target issuance period: 60 years.
+
+The precise emission curve, initial mining subsidy, reduction intervals, epoch boundaries, rounding behavior, and terminal issuance rules remain to be specified and implemented. The developer allocation is a premine/founder allocation and must be disclosed as such. No production developer address or private key is defined in this document.
+
+## 3. Architectural boundaries
 
 The implementation should be divided into independently reviewable areas:
 
@@ -30,7 +40,7 @@ The implementation should be divided into independently reviewable areas:
 
 No subsystem should be represented as production-ready until it has implementation, tests, security review, and documented activation rules.
 
-## 3. Compatibility and upstream discipline
+## 4. Compatibility and upstream discipline
 
 - Record the exact upstream Bitcoin Knots tag and commit used for every integration milestone.
 - Preserve required upstream copyright notices and licenses.
@@ -38,7 +48,7 @@ No subsystem should be represented as production-ready until it has implementati
 - Regularly review upstream security fixes and define a controlled backport process.
 - Never silently change consensus behavior in a maintenance release.
 
-## 4. Security principles
+## 5. Security principles
 
 - Consensus-critical parsing and validation must be deterministic.
 - Invalid or ambiguous proofs must be rejected.
@@ -47,15 +57,15 @@ No subsystem should be represented as production-ready until it has implementati
 - Consensus changes require test vectors, adversarial tests, peer review, and an activation plan.
 - Experimental features must be disabled by default until their activation criteria are met.
 
-## 5. Current implementation status
+## 6. Current implementation status
 
 The `zb-dev` branch begins as a documentation-only design branch. The inherited Bitcoin Knots code has not thereby gained AuxPoW, a one-second block target, Orchard, or Halo 2 support.
 
-## 6. Open decisions
+## 7. Open decisions
 
 The following must be resolved before a production genesis block or consensus release:
 
-- Exact issuance schedule and base-unit precision (maximum supply is confirmed at 21,000,000 ZBtc).
+- Exact 60-year issuance curve, initial subsidy, reduction schedule, and terminal behavior.
 - Exact block interval, difficulty algorithm, and timestamp rules.
 - Whether non-merged ZBtc mining is supported.
 - AuxPoW format, chain identifier, commitment rules, and activation height.
