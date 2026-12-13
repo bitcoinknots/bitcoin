@@ -11,7 +11,7 @@ ZBtc is intended to become an independent Bitcoin-derived blockchain. It is not 
 The current design goals are:
 
 - Preserve the security-oriented UTXO model and operational discipline of the Bitcoin codebase.
-- Explore Bitcoin merged mining through an auxiliary proof-of-work (AuxPoW) design.
+- Explore Bitcoin merged mining through an auxiliary proof-of-work (AuxPoW) design, using **SHA-256d (double SHA-256)** as the selected proof-of-work hash family to align with Bitcoin mining hardware and software.
 - Research a one-second target block interval without treating it as a guaranteed block cadence or instant finality.
 - Use ASERT as the selected difficulty-adjustment algorithm, subject to complete parameter specification, implementation, and testing. A 2,400-second (40-minute) half-life is the current evaluation candidate only; it is not yet a consensus constant.
 - Explore shielded transactions based on the Zcash Orchard protocol and Halo 2 proving system.
@@ -69,6 +69,7 @@ The following must be resolved before a production genesis block or consensus re
 
 - Exact 60-year issuance curve, mining allocation, initial subsidy, four-year halving epoch boundaries, rounding, and terminal behavior.
 - Exact block interval, ASERT anchor, validated half-life (2,400 seconds is only an evaluation candidate), proof-of-work limit, fixed-point rounding, and timestamp rules.
+- Exact AuxPoW commitment/proof format, chain identifier, parent/auxiliary target relationship, and miner/pool integration details for SHA-256d merged mining.
 - Whether non-merged ZBtc mining is supported.
 - AuxPoW format, chain identifier, commitment rules, and activation height.
 - Shielded transaction activation and Orchard compatibility target.
