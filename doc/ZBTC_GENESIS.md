@@ -21,7 +21,7 @@ The following values must be selected, generated, and reviewed:
 - Genesis timestamp and canonical genesis transaction.
 - Genesis block header and resulting hash.
 - Initial chain parameters and proof-of-work limit.
-- Confirmed maximum supply, base-unit precision, and issuance schedule.
+- Confirmed maximum supply: 21,000,000 ZBtc; base-unit precision and issuance schedule remain TBD.
 - Developer allocation representation and destination.
 - Network magic, default P2P/RPC ports, and address encodings.
 - Seed nodes, checkpoints (if used), and DNS seed policy.
