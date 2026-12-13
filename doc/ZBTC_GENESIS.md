@@ -20,7 +20,8 @@ The allocation must be clearly disclosed as a premine/founder allocation in publ
 - Precision: **8 decimal places** (100,000,000 base units per ZBtc).
 - Maximum base-unit supply: **2,100,000,000,000,000**.
 - Developer allocation: **1,100,000 ZBtc**, included in the cap and unlocked at launch.
-- Target issuance period: **60 years**; the exact emission curve and consensus implementation remain TBD.
+- Target issuance period: **60 years**.
+- Subsidy reduction direction: **halve the mining subsidy every four years** (15 nominal eras); initial subsidy, mining allocation, exact boundaries, rounding, and consensus implementation remain TBD.
 
 ## 4. Required genesis parameters
 
@@ -36,7 +37,7 @@ The following values must be selected, generated, and reviewed:
 - Block target and difficulty algorithm.
 - Transparent and shielded transaction activation rules.
 - Wallet derivation and backup compatibility requirements.
-- Complete 60-year issuance schedule, including epoch boundaries, subsidy reductions, rounding, and terminal behavior.
+- Complete 60-year issuance schedule, including the selected four-year halving interval, mining allocation, initial subsidy, epoch boundaries, rounding, and terminal behavior.
 
 ## 5. Launch gates
 
