@@ -36,7 +36,7 @@ These values must not be reused accidentally for a public ZBtc network. The ZBtc
 
 ## 3. Why the first source patch is not yet safe
 
-A network-identity patch would touch several exhaustive switches and test expectations. More importantly, a usable ZBtc chain-parameter object requires a coherent set of consensus-critical values. The 21,000,000 ZBtc maximum supply, 8-decimal precision (100,000,000 base units per ZBtc), 1,100,000 ZBtc unlocked developer allocation within the cap, and 60-year target issuance period are confirmed design decisions. The emission function, genesis allocation representation, target spacing, difficulty algorithm, proof-of-work limit, and AuxPoW activation rules are not yet finalized.
+A network-identity patch would touch several exhaustive switches and test expectations. More importantly, a usable ZBtc chain-parameter object requires a coherent set of consensus-critical values. The 21,000,000 ZBtc maximum supply, 8-decimal precision (100,000,000 base units per ZBtc), 1,100,000 ZBtc unlocked developer allocation within the cap, and 60-year target issuance period are confirmed design decisions. The emission function, genesis allocation representation, ASERT consensus parameters, proof-of-work limit, and AuxPoW activation rules are not yet finalized.
 
 Inventing these values merely to make the code compile would create misleading consensus behavior and could permanently contaminate test data or future chain history.
 
@@ -48,7 +48,7 @@ Inventing these values merely to make the code compile would create misleading c
 4. Add a dedicated ZBtc test network with unique magic, ports, address encodings, and deterministic test genesis.
 5. Add unit and functional tests for network selection, genesis consistency, address encodings, and chain isolation.
 6. Implement AuxPoW validation behind explicit test-network activation.
-7. Implement the selected difficulty algorithm and test it under simulated network delays and adversarial timestamps.
+7. Implement ASERT with fully specified anchor/half-life/fixed-point rules and test it under simulated network delays and adversarial timestamps.
 8. Only after testnet evidence and independent review, prepare mainnet parameters.
 
 ## 5. Explicit non-claims
