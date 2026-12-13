@@ -36,7 +36,7 @@ These values must not be reused accidentally for a public ZBtc network. The ZBtc
 
 ## 3. Why the first source patch is not yet safe
 
-A network-identity patch would touch several exhaustive switches and test expectations. More importantly, a usable ZBtc chain-parameter object requires a coherent set of consensus-critical values. The maximum supply, subsidy schedule, genesis allocation representation, target spacing, difficulty algorithm, proof-of-work limit, and AuxPoW activation rules are not yet finalized.
+A network-identity patch would touch several exhaustive switches and test expectations. More importantly, a usable ZBtc chain-parameter object requires a coherent set of consensus-critical values. The 21,000,000 ZBtc maximum supply is confirmed. Base-unit precision, subsidy schedule, genesis allocation representation, target spacing, difficulty algorithm, proof-of-work limit, and AuxPoW activation rules are not yet finalized.
 
 Inventing these values merely to make the code compile would create misleading consensus behavior and could permanently contaminate test data or future chain history.
 
