@@ -20,8 +20,9 @@ The allocation must be clearly disclosed as a premine/founder allocation in publ
 - Precision: **8 decimal places** (100,000,000 base units per ZBtc).
 - Maximum base-unit supply: **2,100,000,000,000,000**.
 - Developer allocation: **1,100,000 ZBtc**, included in the cap and unlocked at launch.
+- Mining subsidy budget: **19,900,000 ZBtc** maximum, comprising the remaining supply.
 - Target issuance period: **60 years**.
-- Subsidy reduction direction: **halve the mining subsidy every four years** (15 nominal eras); initial subsidy, mining allocation, exact boundaries, rounding, and consensus implementation remain TBD.
+- Subsidy reduction direction: **halve the mining subsidy every four years** (15 nominal eras); initial subsidy, exact boundaries, rounding, and consensus implementation remain TBD.
 
 ## 4. Required genesis parameters
 
