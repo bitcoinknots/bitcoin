@@ -49,7 +49,7 @@ The consensus implementation must enforce:
 ## 6. Decisions required before mainnet
 
 - Define the complete 60-year emission curve and subsidy function, using the selected four-year halving interval.
-- Select the mining allocation, initial subsidy, exact epoch boundaries, and rounding rules.
+- Finalize the initial subsidy, exact epoch boundaries, and rounding rules for the approved 19,900,000 ZBtc mining budget.
 - Decide how the developer allocation is represented in genesis.
 - Approve and publish the developer allocation address, verifying ownership without publishing private key material.
 - Define fee policy and shielded-pool accounting.
