@@ -4,7 +4,7 @@
 
 ## 1. Maximum supply
 
-A maximum supply of **21,000,000 ZBtc** has been discussed as the design target. It remains **proposed and requires explicit final confirmation** before it is encoded into consensus or genesis parameters.
+The maximum supply is **confirmed at 21,000,000 ZBtc** by the project owner. This is a design decision to carry into the consensus specification. It must still be implemented with checked integer arithmetic and tested before it becomes an active network rule.
 
 The monetary unit precision is **TBD**. The implementation must define integer base units and must never use floating-point arithmetic for consensus accounting.
 
