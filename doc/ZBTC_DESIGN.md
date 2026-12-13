@@ -24,9 +24,10 @@ These are design goals and confirmed monetary design choices. They are **not imp
 - Precision: 8 decimal places (100,000,000 base units per ZBtc).
 - Maximum base-unit supply: 2,100,000,000,000,000.
 - Developer allocation: 1,100,000 ZBtc, included within the maximum supply and intended to be unlocked at launch with no lockup.
+- Mining subsidy budget: 19,900,000 ZBtc maximum, comprising the remaining supply.
 - Target issuance period: 60 years.
 
-The selected issuance direction is a 60-year target period with the mining subsidy halving every four years (15 nominal eras). The precise emission function, mining allocation, initial subsidy, epoch boundaries, rounding behavior, and terminal issuance rules remain to be specified and implemented. The developer allocation is a premine/founder allocation and must be disclosed as such. No production developer address or private key is defined in this document.
+The selected issuance direction is a 60-year target period with the mining subsidy halving every four years (15 nominal eras). The mining subsidy budget is capped at 19,900,000 ZBtc. The precise emission function, initial subsidy, epoch boundaries, rounding behavior, and terminal issuance rules remain to be specified and implemented. The developer allocation is a premine/founder allocation and must be disclosed as such. No production developer address or private key is defined in this document.
 
 ## 3. Architectural boundaries
 
