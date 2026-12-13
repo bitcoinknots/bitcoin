@@ -23,9 +23,9 @@ The allocation equals approximately 5.2381% of the maximum supply. It is a found
 
 ## 3. Mining issuance period
 
-The project owner has selected a **60-year target issuance period**. This is a monetary-policy design target, not yet a complete consensus rule and not a promise that every unit will necessarily be mined.
+The project owner has selected a **60-year target issuance period** and a **four-year subsidy-halving interval** as the monetary-policy design direction. This implies 15 nominal four-year issuance eras. These are design decisions, not yet executable consensus rules, and do not promise that every unit will necessarily be mined.
 
-The initial subsidy, emission curve, reduction/halving intervals, epoch boundaries, fee treatment, and exact terminal behavior remain **TBD**. The schedule must be calculated against elapsed consensus time or carefully specified epochs—not copied from Bitcoin's per-block subsidy—because the proposed one-second target would otherwise create a radically different issuance rate.
+The initial subsidy, exact era boundaries, mining allocation, fee treatment, and terminal behavior remain **TBD**. The initial subsidy must be calculated only after the amount reserved for mining is explicitly approved; it must not be inferred automatically from the full unallocated supply. The schedule must be calculated against elapsed consensus time or carefully specified epochs—not copied from Bitcoin's per-block subsidy—because the proposed one-second target would otherwise create a radically different issuance rate.
 
 The final schedule must account for the developer allocation within the 21,000,000 ZBtc cap and ensure that mining issuance plus all other issuance can never exceed the remaining supply. Any rounding remainder and post-schedule behavior must be explicitly specified.
 
@@ -42,8 +42,8 @@ The consensus implementation must enforce:
 
 ## 5. Decisions required before mainnet
 
-- Define the complete 60-year emission curve and subsidy function.
-- Select initial subsidy, epoch/reduction schedule, and rounding rules.
+- Define the complete 60-year emission curve and subsidy function, using the selected four-year halving interval.
+- Select the mining allocation, initial subsidy, exact epoch boundaries, and rounding rules.
 - Decide how the developer allocation is represented in genesis.
 - Approve and publish the developer allocation address, verifying ownership without publishing private key material.
 - Define fee policy and shielded-pool accounting.
