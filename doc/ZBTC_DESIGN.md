@@ -1,0 +1,64 @@
+# ZBtc — Preliminary Architecture Specification
+
+**Status:** Draft / research specification  
+**Base:** Bitcoin Knots, branch `29.x-knots`  
+**Development branch:** `zb-dev`
+
+## 1. Project intent
+
+ZBtc is intended to become an independent Bitcoin-derived blockchain. It is not a Bitcoin token and is not intended to require changes to Bitcoin consensus.
+
+The current design goals are:
+
+- Preserve the security-oriented UTXO model and operational discipline of the Bitcoin codebase.
+- Explore Bitcoin merged mining through an auxiliary proof-of-work (AuxPoW) design.
+- Research a one-second target block interval without treating it as a guaranteed block cadence or instant finality.
+- Explore shielded transactions based on the Zcash Orchard protocol and Halo 2 proving system.
+- Maintain a transparent, auditable monetary policy with a hard maximum supply, subject to final consensus specification.
+
+These are design goals. They are **not implemented features** merely because they appear in this document or in the repository description.
+
+## 2. Architectural boundaries
+
+The implementation should be divided into independently reviewable areas:
+
+1. **Base chain:** Bitcoin Knots-derived node, UTXO validation, P2P networking, storage, and RPC.
+2. **Consensus and mining:** ZBtc chain parameters, block validation, difficulty adjustment, and any AuxPoW validation.
+3. **Privacy subsystem:** Orchard-compatible shielded transaction protocol, proof verification, note encryption, wallet scanning, and accounting.
+4. **Wallet and tooling:** key management, transparent and shielded addresses, transaction construction, backup and recovery.
+5. **Infrastructure:** mining pool support, explorers, bootstrap nodes, release engineering, monitoring, and reproducible builds.
+
+No subsystem should be represented as production-ready until it has implementation, tests, security review, and documented activation rules.
+
+## 3. Compatibility and upstream discipline
+
+- Record the exact upstream Bitcoin Knots tag and commit used for every integration milestone.
+- Preserve required upstream copyright notices and licenses.
+- Keep ZBtc-specific consensus changes isolated and documented.
+- Regularly review upstream security fixes and define a controlled backport process.
+- Never silently change consensus behavior in a maintenance release.
+
+## 4. Security principles
+
+- Consensus-critical parsing and validation must be deterministic.
+- Invalid or ambiguous proofs must be rejected.
+- Monetary accounting must be independently testable.
+- Private keys, seed phrases, and production signing secrets must never be committed to Git.
+- Consensus changes require test vectors, adversarial tests, peer review, and an activation plan.
+- Experimental features must be disabled by default until their activation criteria are met.
+
+## 5. Current implementation status
+
+The `zb-dev` branch begins as a documentation-only design branch. The inherited Bitcoin Knots code has not thereby gained AuxPoW, a one-second block target, Orchard, or Halo 2 support.
+
+## 6. Open decisions
+
+The following must be resolved before a production genesis block or consensus release:
+
+- Final maximum supply and exact issuance schedule.
+- Exact block interval, difficulty algorithm, and timestamp rules.
+- Whether non-merged ZBtc mining is supported.
+- AuxPoW format, chain identifier, commitment rules, and activation height.
+- Shielded transaction activation and Orchard compatibility target.
+- Network magic, ports, address encodings, genesis parameters, and bootstrap strategy.
+- Wallet scope and supported platforms.
