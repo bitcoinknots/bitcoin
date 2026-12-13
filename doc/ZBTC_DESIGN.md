@@ -55,7 +55,7 @@ The `zb-dev` branch begins as a documentation-only design branch. The inherited 
 
 The following must be resolved before a production genesis block or consensus release:
 
-- Final maximum supply and exact issuance schedule.
+- Exact issuance schedule and base-unit precision (maximum supply is confirmed at 21,000,000 ZBtc).
 - Exact block interval, difficulty algorithm, and timestamp rules.
 - Whether non-merged ZBtc mining is supported.
 - AuxPoW format, chain identifier, commitment rules, and activation height.
