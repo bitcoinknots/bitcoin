@@ -35,7 +35,7 @@ The following values must be selected, generated, and reviewed:
 - Network magic, default P2P/RPC ports, and address encodings.
 - Seed nodes, checkpoints (if used), and DNS seed policy.
 - AuxPoW chain identifier, activation policy, and validation rules.
-- Block target and ASERT parameters (anchor block, half-life, proof-of-work limit, fixed-point arithmetic, and timestamp rules).
+- Block target and ASERT parameters (anchor block, validated half-life; 2,400 seconds is only a simulation candidate; proof-of-work limit, fixed-point arithmetic, and timestamp rules).
 - Transparent and shielded transaction activation rules.
 - Wallet derivation and backup compatibility requirements.
 - Complete 60-year issuance schedule, including the selected four-year halving interval, mining allocation, initial subsidy, epoch boundaries, rounding, and terminal behavior.
