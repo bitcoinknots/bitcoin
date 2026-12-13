@@ -26,7 +26,7 @@ These are design goals and confirmed monetary design choices. They are **not imp
 - Developer allocation: 1,100,000 ZBtc, included within the maximum supply and intended to be unlocked at launch with no lockup.
 - Target issuance period: 60 years.
 
-The precise emission curve, initial mining subsidy, reduction intervals, epoch boundaries, rounding behavior, and terminal issuance rules remain to be specified and implemented. The developer allocation is a premine/founder allocation and must be disclosed as such. No production developer address or private key is defined in this document.
+The selected issuance direction is a 60-year target period with the mining subsidy halving every four years (15 nominal eras). The precise emission function, mining allocation, initial subsidy, epoch boundaries, rounding behavior, and terminal issuance rules remain to be specified and implemented. The developer allocation is a premine/founder allocation and must be disclosed as such. No production developer address or private key is defined in this document.
 
 ## 3. Architectural boundaries
 
@@ -65,7 +65,7 @@ The `zb-dev` branch begins as a documentation-only design branch. The inherited 
 
 The following must be resolved before a production genesis block or consensus release:
 
-- Exact 60-year issuance curve, initial subsidy, reduction schedule, and terminal behavior.
+- Exact 60-year issuance curve, mining allocation, initial subsidy, four-year halving epoch boundaries, rounding, and terminal behavior.
 - Exact block interval, difficulty algorithm, and timestamp rules.
 - Whether non-merged ZBtc mining is supported.
 - AuxPoW format, chain identifier, commitment rules, and activation height.
