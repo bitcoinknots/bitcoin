@@ -13,6 +13,7 @@ The current design goals are:
 - Preserve the security-oriented UTXO model and operational discipline of the Bitcoin codebase.
 - Explore Bitcoin merged mining through an auxiliary proof-of-work (AuxPoW) design.
 - Research a one-second target block interval without treating it as a guaranteed block cadence or instant finality.
+- Use ASERT as the selected difficulty-adjustment algorithm, subject to complete parameter specification, implementation, and testing.
 - Explore shielded transactions based on the Zcash Orchard protocol and Halo 2 proving system.
 - Maintain a transparent monetary policy with a hard maximum supply of **21,000,000 ZBtc**, **8 decimal places**, and a **60-year target issuance period**.
 
@@ -67,7 +68,7 @@ The `zb-dev` branch begins as a documentation-only design branch. The inherited 
 The following must be resolved before a production genesis block or consensus release:
 
 - Exact 60-year issuance curve, mining allocation, initial subsidy, four-year halving epoch boundaries, rounding, and terminal behavior.
-- Exact block interval, difficulty algorithm, and timestamp rules.
+- Exact block interval, ASERT anchor and half-life, proof-of-work limit, fixed-point rounding, and timestamp rules.
 - Whether non-merged ZBtc mining is supported.
 - AuxPoW format, chain identifier, commitment rules, and activation height.
 - Shielded transaction activation and Orchard compatibility target.
