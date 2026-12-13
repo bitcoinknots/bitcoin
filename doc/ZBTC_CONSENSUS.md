@@ -42,7 +42,11 @@ Before selecting a target interval, run simulations and public testnet measureme
 
 ## 4. Difficulty and time rules
 
-The difficulty algorithm is **TBD**. It must be specified together with timestamp validation, retarget boundaries, minimum-difficulty behavior (if any), and reorganization handling. The implementation must not rely on a miner-supplied wall clock as the sole ordering authority.
+The project owner has selected **ASERT (Absolutely Scheduled Exponentially Rising Targets)** as ZBtc's difficulty-adjustment algorithm. This is a design decision; no ASERT code or consensus parameters have been implemented yet.
+
+Before implementation, the specification must pin down the ASERT reference/anchor block and its target, the target spacing, the adjustment half-life, the proof-of-work limit, the fixed-point arithmetic and rounding rules, timestamp validity bounds, and behavior across reorganizations. These constants and rules must be identical across all nodes and covered by independent test vectors. The implementation must use deterministic integer arithmetic and must not rely on a miner-supplied wall clock as the sole ordering authority.
+
+ASERT adjusts the target based on observed timing relative to a schedule; it does not guarantee one block per second, eliminate stale blocks, or provide finality. Its interaction with AuxPoW—including which timestamp and parent-chain work are authoritative—must be explicitly specified and adversarially tested.
 
 ## 5. Mining modes
 
@@ -55,7 +59,7 @@ At minimum:
 - Valid and invalid AuxPoW vectors.
 - Wrong chain identifier and replay attempts.
 - Invalid parent proof, invalid Merkle branch, and malformed commitment.
-- Boundary target and difficulty cases.
+- ASERT anchor, half-life, fixed-point rounding, and boundary target cases.
 - Parent-chain reorganization scenarios.
 - Duplicate and stale submissions.
 - Resource-exhaustion and fuzz testing of proof parsers.
