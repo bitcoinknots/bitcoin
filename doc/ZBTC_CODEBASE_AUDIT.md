@@ -36,7 +36,7 @@ These values must not be reused accidentally for a public ZBtc network. The ZBtc
 
 ## 3. Why the first source patch is not yet safe
 
-A network-identity patch would touch several exhaustive switches and test expectations. More importantly, a usable ZBtc chain-parameter object requires a coherent set of consensus-critical values. The 21,000,000 ZBtc maximum supply is confirmed. Base-unit precision, subsidy schedule, genesis allocation representation, target spacing, difficulty algorithm, proof-of-work limit, and AuxPoW activation rules are not yet finalized.
+A network-identity patch would touch several exhaustive switches and test expectations. More importantly, a usable ZBtc chain-parameter object requires a coherent set of consensus-critical values. The 21,000,000 ZBtc maximum supply, 8-decimal precision (100,000,000 base units per ZBtc), 1,100,000 ZBtc unlocked developer allocation within the cap, and 60-year target issuance period are confirmed design decisions. The emission function, genesis allocation representation, target spacing, difficulty algorithm, proof-of-work limit, and AuxPoW activation rules are not yet finalized.
 
 Inventing these values merely to make the code compile would create misleading consensus behavior and could permanently contaminate test data or future chain history.
 
@@ -59,6 +59,6 @@ This audit does not claim that ZBtc currently has:
 - A one-second block target in executable consensus.
 - AuxPoW or Bitcoin merged mining.
 - Orchard or Halo 2 support.
-- A finalized 21,000,000 ZBtc cap or emission schedule.
+- An executable consensus rule enforcing the confirmed 21,000,000 ZBtc design cap or a finalized emission schedule.
 
 The repository remains experimental and must not be used to store real funds.
