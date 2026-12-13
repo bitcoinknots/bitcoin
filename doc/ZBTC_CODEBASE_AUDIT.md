@@ -6,7 +6,7 @@
 
 ## 1. Findings
 
-The current source tree is still the upstream Bitcoin Knots implementation. Its active network definitions are Bitcoin mainnet, testnet3, testnet4, signet, and regtest. There is no ZBtc network identity or ZBtc consensus implementation yet.
+The current source tree is still the upstream Bitcoin Knots implementation. Its active network definitions are Bitcoin mainnet, testnet3, testnet4, signet, and regtest. There is no ZBtc network identity or ZBtc consensus implementation yet. The project owner has selected SHA-256d (double SHA-256) as the intended ZBtc proof-of-work hash family; this is a design decision only and is not implemented as a ZBtc consensus rule.
 
 The main integration points identified are:
 
@@ -57,7 +57,7 @@ This audit does not claim that ZBtc currently has:
 
 - A custom ZBtc genesis block.
 - A one-second block target in executable consensus.
-- AuxPoW or Bitcoin merged mining.
+- AuxPoW or Bitcoin merged mining (SHA-256d has been selected as the intended hash family, but no AuxPoW implementation exists).
 - Orchard or Halo 2 support.
 - An executable consensus rule enforcing the confirmed 21,000,000 ZBtc design cap or a finalized emission schedule.
 
