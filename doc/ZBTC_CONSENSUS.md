@@ -30,6 +30,31 @@ Before implementation, the protocol must specify and test all of the following:
 
 The ZBtc node must independently validate every required part of an AuxPoW proof. Trusting a pool's claim that work is valid is not acceptable.
 
+
+
+## 3.1 Approved AuxPoW design direction
+
+The project owner has approved Bitcoin merged mining using SHA-256d and a Namecoin-style AuxPoW construction as the compatibility reference. This is a protocol direction, not an implemented feature or a finalized wire specification.
+
+The candidate merged-mining coinbase commitment layout is:
+- Four-byte marker: fa be 6d 6d.
+- 32-byte auxiliary-chain Merkle root.
+- 32-bit little-endian Merkle tree size.
+- 32-bit little-endian Merkle nonce.
+
+The candidate proof carries the parent coinbase transaction, its Merkle branch and index into the parent block, the auxiliary-chain Merkle branch and assigned index, and the parent block header. Exact serialization, integer widths, byte order, maximum proof size, branch-depth limits, and version signaling must be pinned down before coding.
+
+ZBtc requires a unique numeric chain ID. It is intentionally **unassigned** until deployed AuxPoW chain IDs have been checked; it must not reuse Namecoin's chain ID. The final rules must specify chain-ID encoding, deterministic chain-index derivation, strict replay/duplicate rejection, and canonical coinbase commitment parsing.
+
+### Parent proof and Bitcoin-chain trust
+
+A parent Bitcoin header must provide SHA-256d work meeting the current ZBtc target. This alone does not prove that the header is a valid Bitcoin block or belongs to Bitcoin's canonical chain. A standalone ZBtc node cannot establish Bitcoin canonical-chain membership from one parent header. The protocol must explicitly choose and document a parent-header verification and reorganization policy; it must not imply Bitcoin confirmation or finality is inherited automatically.
+
+ZBtc nodes must independently verify all AuxPoW data and the ZBtc target. A pool's validity claim is never sufficient. The parent proof target, ZBtc target, parent coinbase inclusion, auxiliary Merkle inclusion, chain ID, and canonical serialization all require deterministic validation.
+
+The safe design default is strict canonical encoding: reject malformed, ambiguous, duplicate, or oversized commitments/proofs, and do not accept legacy marker-less encodings unless a reviewed compatibility requirement explicitly justifies them.
+
+
 ## 3. One-second target: risks and constraints
 
 A one-second target interval is an experimental objective only. It does not guarantee one block every second.
