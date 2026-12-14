@@ -1,35 +1,35 @@
-# ZBtc Brand Identity
+# ZBTC Brand Identity
 
 ## Official identity
 
-- Project name: **ZBtc**
+- Project name: **ZBTC**
 - Ticker: **ZBTC**
 
 ## Official logo
 
-The official ZBtc mark is the approved interlocked Z/B emblem:
-- Orange circular field.
-- Black Z.
-- White Bitcoin-inspired B.
-- The letters remain integrated as one tilted emblem.
+The official ZBTC logo is an orange coin with a gold rim and an integrated tilted emblem:
+- Black **Z**.
+- White Bitcoin-inspired **B**.
+- The letters remain merged as one emblem.
+- The ticker **ZBTC** appears beneath the emblem.
 
-Do not replace the emblem with a standalone Z, a standalone Bitcoin symbol, or a different geometric mark. Do not add a white inner ring, gradients, metallic effects, or extra lettering unless the project owner explicitly approves a revision.
+Preserve the orange, gold, black, and white arrangement. Do not replace the merged emblem with a standalone Z or B, and do not separate the letters.
 
 ## Color palette
 
 | Role | Color | Hex |
 |---|---|---|
-| Primary orange | Orange | `#F7931A` |
+| Coin orange | Orange | `#F7931A` |
+| Rim | Gold | `#FFC83D` |
 | Z letter | Black | `#000000` |
 | B letter | White | `#FFFFFF` |
 
 ## Usage
 
-- Use the circular mark as the primary project symbol.
+- Use the complete coin logo for primary project branding.
+- Use **ZBTC** as both the project name and ticker in public-facing project materials.
 - Keep strong contrast and preserve the merged Z/B silhouette.
-- Do not stretch, skew independently, recolor, or separate the letters.
-- Use the project name as **ZBtc** in text.
-- Use **ZBTC** as the ticker wherever a ticker symbol is required.
+- Do not independently stretch, skew, recolor, or separate the letters.
 
 ## Asset
 
