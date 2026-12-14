@@ -42,6 +42,10 @@ ZBTC's initial codebase is derived from Bitcoin Knots. The project is developing
 
 The official symbol is the integrated black Z and white Bitcoin-inspired B on a solid orange circular field. The symbol contains no ticker lettering or gold rim.
 
+## Developer allocation
+
+The 1,100,000 ZBTC developer allocation is intended for a dedicated wallet controlled by the developer, with no protocol lock or vesting. Its spendable initialization mechanism and wallet requirements are documented in [doc/ZBTC_DEVELOPER_ALLOCATION.md](doc/ZBTC_DEVELOPER_ALLOCATION.md). This is a design requirement, not a claim that the wallet or on-chain allocation has already been created.
+
 ## Development
 
 Protocol changes require:
