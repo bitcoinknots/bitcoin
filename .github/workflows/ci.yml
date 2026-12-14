@@ -14,7 +14,8 @@ on:
       - '**'
 
 concurrency:
-  group: ${{ github.event_name != 'pull_request' && github.run_id || github.ref }}
+  # Keep only the newest run for each branch; avoid queuing one full matrix per commit.
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -26,14 +27,17 @@ jobs:
     name: 'determine runners'
     runs-on: ubuntu-latest
     outputs:
+      provider: ${{ steps.runners.outputs.provider }}
       use-warp-runners: ${{ steps.runners.outputs.use-warp-runners }}
     steps:
       - id: runners
         run: |
           if [[ "${REPO_USE_WARP_RUNNERS}" == "${{ github.repository }}" ]]; then
             echo "provider=warp" >> "$GITHUB_OUTPUT"
+            echo "use-warp-runners=true" >> "$GITHUB_OUTPUT"
             echo "::notice title=Runner Selection::Using Warp Runners"
           else
+            echo "provider=github" >> "$GITHUB_OUTPUT"
             echo "use-warp-runners=false" >> "$GITHUB_OUTPUT"
             echo "::notice title=Runner Selection::Using GitHub-hosted runners"
           fi
