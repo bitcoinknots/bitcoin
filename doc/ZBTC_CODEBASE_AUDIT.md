@@ -1,7 +1,7 @@
 # ZBtc Codebase Audit — Bitcoin Knots Integration Points
 
-**Status:** Source audit; no consensus code changed.  
-**Audited branch:** `zb-dev`  
+**Status:** Source audit; no consensus code changed.
+**Audited branch:** `zb-dev`
 **Base implementation:** Bitcoin Knots `29.x-knots`
 
 ## 1. Findings
