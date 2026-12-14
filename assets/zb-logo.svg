@@ -1,10 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-labelledby="title desc">
-  <title id="title">ZBTC official symbol</title>
-  <desc id="desc">A white Bitcoin-inspired B interlocked with a bold black Z on a solid orange circle.</desc>
-  <rect width="640" height="640" fill="#000000"/>
-  <circle cx="320" cy="320" r="320" fill="#F7931A"/>
-  <g transform="translate(0 0)">
-    <path fill="#FFFFFF" d="M352 96h44v-38h28v38h42v-38h28v42c91 13 142 65 142 148 0 59-29 103-82 128 72 21 111 73 111 149 0 99-67 157-181 170v49h-29v-49h-70v49h-29v-49H218V96h134zm-6 89v140h114c65 0 99-26 99-76 0-42-32-64-94-64H346zm0 222v151h130c70 0 106-28 106-82 0-47-37-69-111-69H346z" transform="translate(-34 -12) scale(.93)"/>
-    <path fill="#000000" d="M166 205h365l-66 72H300l-91 90h262l-69 72H90l70-72 92-90H108z" transform="rotate(-7 320 320)"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1254 1254" role="img" aria-labelledby="title desc">
+<title id="title">ZBTC official logo</title>
+<desc id="desc">The original ZBTC emblem: a black Z integrated across a white Bitcoin-inspired B on an orange circle.</desc>
+<defs><radialGradient id="coin" cx="48%" cy="38%" r="72%"><stop stop-color="#FF9A00"/><stop offset="1" stop-color="#F47700"/></radialGradient></defs>
+<rect width="1254" height="1254" fill="#000"/>
+<circle cx="627" cy="627" r="627" fill="url(#coin)"/>
+<path fill="#fff" d="M943 224 L862 212 L828 306 L817 329 L740 318 L781 203 L699 190 L693 191 L649 308 L490 288 L450 373 L449 380 L882 433 L915 445 L933 460 L944 483 L944 502 L939 518 L926 538 L914 549 L895 560 L859 571 L817 576 L771 575 L716 570 L590 661 L824 679 L860 687 L878 696 L894 711 L899 719 L904 737 L903 755 L900 766 L890 784 L857 820 L817 850 L782 869 L746 882 L718 888 L672 893 L612 894 L570 893 L457 882 L406 1026 L525 1038 L570 907 L658 916 L617 1044 L716 1056 L744 962 L759 924 L818 927 L860 925 L912 916 L944 906 L980 889 L1005 872 L1034 844 L1046 828 L1064 791 L1070 767 L1071 736 L1064 708 L1048 681 L1021 656 L989 638 L949 623 L997 609 L1021 598 L1043 584 L1067 562 L1082 540 L1092 517 L1097 494 L1096 464 L1088 438 L1078 421 L1055 396 L1034 381 L1004 366 L979 357 L903 340Z"/>
+<path fill="#000" d="M164 861 L372 872 L574 891 L668 891 L703 888 L745 880 L784 866 L815 849 L862 813 L881 793 L896 770 L885 780 L865 791 L851 796 L826 800 L796 800 L569 786 L383 772 L382 770 L698 545 L768 491 L818 447 L632 428 L367 406 L323 499 L342 498 L580 510 L581 512 L196 787Z"/>
 </svg>
