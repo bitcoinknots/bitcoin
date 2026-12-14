@@ -670,9 +670,9 @@
            </property>
            <layout class="QVBoxLayout" name="verticalLayout_9">
             <item>
-             <layout class="QHBoxLayout" name="RecievedBox">
+             <layout class="QHBoxLayout" name="ReceivedBox">
               <item>
-               <widget class="Line" name="RecievedLine">
+               <widget class="Line" name="ReceivedLine">
                 <property name="sizePolicy">
                  <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
                   <horstretch>0</horstretch>
@@ -728,7 +728,7 @@
                </widget>
               </item>
               <item>
-               <widget class="QLabel" name="Recieved">
+               <widget class="QLabel" name="Received">
                 <property name="text">
                  <string>Received</string>
                 </property>
