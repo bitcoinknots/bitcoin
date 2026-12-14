@@ -1,7 +1,7 @@
 # ZBtc — Preliminary Architecture Specification
 
-**Status:** Draft / research specification  
-**Base:** Bitcoin Knots, branch `29.x-knots`  
+**Status:** Draft / research specification
+**Base:** Bitcoin Knots, branch `29.x-knots`
 **Development branch:** `zb-dev`
 
 ## 1. Project intent
