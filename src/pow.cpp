@@ -5,6 +5,8 @@
 
 #include <pow.h>
 
+#include <limits>
+
 #include <arith_uint256.h>
 #include <chain.h>
 #include <primitives/block.h>
