@@ -28,7 +28,8 @@ The allocation must be clearly disclosed as a premine/founder allocation in publ
 
 The following values must be selected, generated, and reviewed:
 
-- Genesis timestamp and canonical genesis transaction.
+- **Selected testnet genesis message:** `ZBtc Testnet - Independent blockchain experiment`. This is the human-readable message to place in the genesis coinbase transaction; it is not itself a complete genesis transaction or a mined genesis block.
+- Genesis timestamp, canonical genesis transaction structure, output script, header fields, proof-of-work target, nonce, and resulting hash must still be generated and independently verified.
 - Genesis block header and resulting hash.
 - Initial chain parameters and proof-of-work limit.
 - Exact representation and destination of the developer allocation.
