@@ -83,6 +83,35 @@ Before implementation, the specification must pin down the ASERT reference/ancho
 
 ASERT adjusts the target based on observed timing relative to a schedule; it does not guarantee one block per second, eliminate stale blocks, or provide finality. Its interaction with AuxPoW—including which timestamp and parent-chain work are authoritative—must be explicitly specified and adversarially tested.
 
+### 4.1 Proof-of-work limit and initial target
+
+The proof-of-work limit and the initial target are separate consensus parameters and must not be conflated.
+
+- **`powLimit`** is the maximum permitted numeric target for a ZBtc block. A candidate block target decoded from `nBits` must be positive, canonically encoded, and no greater than `powLimit`. Targets above the limit, negative targets, zero targets, overflow encodings, and non-canonical compact encodings must be rejected.
+- **`nBits`** is the compact representation of the target assigned to an individual block. The genesis target and the target of the first mined block are initial-difficulty choices; they do not define the network's `powLimit`.
+- **ASERT** computes later targets from the fixed consensus anchor, target spacing, half-life, and elapsed-time deviation, then clamps the result to the permitted range. Its integer arithmetic, compact-target conversion, and rounding behavior must be identical on every node.
+
+For a 256-bit SHA-256d proof hash interpreted as an unsigned integer, a block satisfies its ZBtc proof-of-work target only when:
+
+`hash256(block_header) <= target`
+
+The expected number of independent hash attempts for a target is approximately `2^256 / (target + 1)`. This relationship will be used to compare candidate initial targets against measured or explicitly assumed network hash rates. It is an expectation, not a guarantee of how quickly a block will be found.
+
+Native mining and AuxPoW must both satisfy the same independently validated ZBtc target unless a later specification proves and specifies a safe normalization model. A parent-chain proof must not bypass the ZBtc target. The chainwork credited to either proof type must be derived deterministically from the accepted ZBtc target; no pool-reported work value is trusted.
+
+#### Parameter selection procedure
+
+No numeric `powLimit`, genesis `nBits`, or initial difficulty is frozen by this document. Select them only after:
+
+1. Defining separate Testnet and Mainnet parameter sets.
+2. Measuring or explicitly bounding plausible initial native and merged-mining hash rates.
+3. Calculating expected block-finding times for candidate initial targets.
+4. Testing ASERT behavior at both target boundaries, including compact encoding and integer-rounding edge cases.
+5. Simulating abrupt hash-rate growth and collapse, including transitions between native and AuxPoW work.
+6. Confirming that the chosen Testnet settings enable practical testing without accidentally becoming Mainnet consensus constants.
+
+The final specification must publish the exact 256-bit `powLimit`, canonical compact encoding, genesis target, initial block target, and test vectors for each network. These values must be fixed before the corresponding network launches and must never be inferred dynamically from a miner's reported hash rate.
+
 ## 5. Mining modes
 
 The project owner has approved a **dual-mode mining design direction**:
