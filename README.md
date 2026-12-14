@@ -13,7 +13,7 @@ ZBtc is an experimental cryptocurrency project based on the Bitcoin Knots codeba
 The official ZBtc symbol combines a black **Z** with a white Bitcoin-inspired **B** in one tilted emblem on an orange circular background.
 
 - **Project name:** ZBtc
-- **Ticker:** ZB
+- **Ticker:** ZBTC
 - **Official logo:** [assets/zb-logo.svg](assets/zb-logo.svg)
 - **Brand guidelines:** [doc/ZBTC_BRANDING.md](doc/ZBTC_BRANDING.md)
 
