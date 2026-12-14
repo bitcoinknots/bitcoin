@@ -27,6 +27,18 @@ class arith_uint256;
  */
 std::optional<arith_uint256> DeriveTarget(unsigned int nBits, const uint256 pow_limit);
 
+/**
+ * Calculate an aserti3-2d target from a consensus-selected anchor.
+ * The caller supplies the anchor target, elapsed time, height difference,
+ * target spacing, half-life, and proof-of-work limit.
+ */
+arith_uint256 CalculateASERTTarget(const arith_uint256& refTarget,
+                                   int64_t nPowTargetSpacing,
+                                   int64_t nTimeDiff,
+                                   int64_t nHeightDiff,
+                                   const arith_uint256& powLimit,
+                                   int64_t nHalfLife);
+
 unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params&) ARG_NONNULL(1) ARG_NONNULL(2);
 unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nFirstBlockTime, const Consensus::Params&);
 
