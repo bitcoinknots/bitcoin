@@ -32,6 +32,7 @@ The following values must be selected, generated, and reviewed:
 - Genesis block header and resulting hash.
 - Initial chain parameters and proof-of-work limit.
 - Exact representation and destination of the developer allocation.
+
 ### Provisional public testnet identity (for review; not mainnet parameters)
 
 The following isolated testnet values are proposed for implementation and collision checks. They are not finalized consensus parameters and must not be reused for mainnet.
