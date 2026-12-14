@@ -315,7 +315,7 @@ static RPCHelpMan format()
             {"command", RPCArg::Type::STR, RPCArg::Optional::NO, "Command to query"},
             {"output", RPCArg::Type::STR, RPCArg::Optional::NO, "Output format. Accepted values: args_cli"},
         },
-        RPCResult{RPCResult::Type::STR, "data", "Formated data about command"},
+        RPCResult{RPCResult::Type::STR, "data", "Formatted data about command"},
         RPCExamples{""},
         [&](const RPCHelpMan& self, const JSONRPCRequest& request) -> UniValue
 {
