@@ -44,7 +44,7 @@ The candidate merged-mining coinbase commitment layout is:
 
 The candidate proof carries the parent coinbase transaction, its Merkle branch and index into the parent block, the auxiliary-chain Merkle branch and assigned index, and the parent block header. Exact serialization, integer widths, byte order, maximum proof size, branch-depth limits, and version signaling must be pinned down before coding.
 
-ZBtc requires a unique numeric chain ID. It is intentionally **unassigned** until deployed AuxPoW chain IDs have been checked; it must not reuse Namecoin's chain ID. The final rules must specify chain-ID encoding, deterministic chain-index derivation, strict replay/duplicate rejection, and canonical coinbase commitment parsing.
+ZBtc requires a unique numeric chain ID. **Provisional candidate for collision review: 0x5A42 (decimal 23,106).** This is not a finalized consensus constant. Public-source checks found examples including Namecoin (1), Syscoin (16), Huntercoin (6), and Unobtanium (117), but no authoritative global registry exists, so absence from this sample does not prove global uniqueness. Before adoption, search additional deployed and historical AuxPoW implementations, then freeze the value in the block-version and mining protocol specification. It must not reuse Namecoin's chain ID. The final rules must specify chain-ID encoding, deterministic chain-index derivation, strict replay/duplicate rejection, and canonical coinbase commitment parsing.
 
 ### Parent proof and Bitcoin-chain trust
 
