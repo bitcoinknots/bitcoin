@@ -1,24 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-labelledby="title desc">
-  <title id="title">ZBTC official logo</title>
-  <desc id="desc">Orange coin with a gold rim, a merged tilted black Z and white Bitcoin-inspired B, and ZBTC lettering below the emblem.</desc>
-  <defs>
-    <radialGradient id="orange" cx="48%" cy="38%" r="70%">
-      <stop offset="0" stop-color="#FF9F1C"/>
-      <stop offset="1" stop-color="#F36B00"/>
-    </radialGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#FFF2A6"/>
-      <stop offset=".35" stop-color="#FFC83D"/>
-      <stop offset=".72" stop-color="#E99A12"/>
-      <stop offset="1" stop-color="#FFF0A0"/>
-    </linearGradient>
-  </defs>
-  <rect width="640" height="640" fill="#080808"/>
-  <circle cx="320" cy="320" r="302" fill="url(#gold)"/>
-  <circle cx="320" cy="320" r="286" fill="url(#orange)" stroke="#FFE28A" stroke-width="4"/>
-  <g transform="translate(58 8) scale(.82)">
-    <path fill="#FFFFFF" d="M286 116h36V88h22v28h37V88h22v30c62 9 95 43 95 96 0 37-18 65-51 81 45 13 69 46 69 93 0 62-42 99-113 107v43h-23v-41h-44v41h-23v-41H286V116zm42 53v110h74c41 0 62-20 62-56 0-35-22-54-63-54h-73zm0 157v126h83c46 0 70-21 70-62 0-42-24-64-71-64h-82z"/>
-    <path fill="#000000" d="M154 220h302l-56 59H268l-77 83h218l-57 59H92l58-59 78-83H107z" transform="rotate(-7 280 320)"/>
+  <title id="title">ZBTC official symbol</title>
+  <desc id="desc">A white Bitcoin-inspired B interlocked with a bold black Z on a solid orange circle.</desc>
+  <rect width="640" height="640" fill="#000000"/>
+  <circle cx="320" cy="320" r="320" fill="#F7931A"/>
+  <g transform="translate(0 0)">
+    <path fill="#FFFFFF" d="M352 96h44v-38h28v38h42v-38h28v42c91 13 142 65 142 148 0 59-29 103-82 128 72 21 111 73 111 149 0 99-67 157-181 170v49h-29v-49h-70v49h-29v-49H218V96h134zm-6 89v140h114c65 0 99-26 99-76 0-42-32-64-94-64H346zm0 222v151h130c70 0 106-28 106-82 0-47-37-69-111-69H346z" transform="translate(-34 -12) scale(.93)"/>
+    <path fill="#000000" d="M166 205h365l-66 72H300l-91 90h262l-69 72H90l70-72 92-90H108z" transform="rotate(-7 320 320)"/>
   </g>
-  <text x="320" y="535" text-anchor="middle" fill="#050505" font-family="Arial, Helvetica, sans-serif" font-size="76" font-weight="900" letter-spacing="-3">ZBTC</text>
 </svg>
