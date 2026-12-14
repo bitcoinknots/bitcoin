@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">ZBtc logo</title>
+  <desc id="desc">A black Z interlocked with a white Bitcoin-inspired B on an orange circular field.</desc>
+  <circle cx="256" cy="256" r="256" fill="#F7931A"/>
+  <g transform="rotate(-8 256 256)">
+    <path fill="#FFFFFF" d="M207 90h42V58h24v32h37V58h24v33c51 7 79 36 79 80 0 31-15 54-42 67 37 11 57 38 57 77 0 52-35 82-94 89v40h-24v-38h-37v38h-24v-39h-75V90h33zm33 43v91h62c34 0 51-16 51-46 0-29-18-45-52-45h-61zm0 130v104h69c38 0 58-17 58-51 0-35-20-53-59-53h-68z"/>
+    <path fill="#000000" d="M101 190h204l-35 44H180l-57 68h150l-36 44H58l36-44 58-68H67z" transform="translate(12 -2)"/>
+  </g>
+</svg>
