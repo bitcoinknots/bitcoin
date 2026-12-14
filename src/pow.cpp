@@ -30,6 +30,73 @@ static unsigned int ApplyBlake2bTargetShift(unsigned int nBits, const Consensus:
     return bnNew.GetCompact();
 }
 
+
+/**
+ * Calculate an ASERT aserti3-2d target from a fixed anchor.
+ *
+ * The caller is responsible for selecting the consensus anchor and deriving
+ * time_diff and height_diff from the candidate chain. This helper deliberately
+ * does not activate ASERT for any network by itself.
+ */
+arith_uint256 CalculateASERTTarget(const arith_uint256& refTarget,
+                                   const int64_t nPowTargetSpacing,
+                                   const int64_t nTimeDiff,
+                                   const int64_t nHeightDiff,
+                                   const arith_uint256& powLimit,
+                                   const int64_t nHalfLife)
+{
+    assert(refTarget > 0 && refTarget <= powLimit);
+    assert(nPowTargetSpacing > 0);
+    assert(nHalfLife > 0);
+    assert(nHeightDiff >= 0);
+    assert(nHeightDiff < std::numeric_limits<int64_t>::max());
+    assert((powLimit >> 224) == 0);
+
+    // Keep all signed arithmetic inside the range specified by aserti3-2d.
+    assert(nHeightDiff + 1 <= std::numeric_limits<int64_t>::max() / nPowTargetSpacing);
+    const int64_t scheduledTime = nPowTargetSpacing * (nHeightDiff + 1);
+    assert(nTimeDiff >= std::numeric_limits<int64_t>::min() + scheduledTime);
+    const int64_t adjustedTime = nTimeDiff - scheduledTime;
+    assert(adjustedTime > -(int64_t{1} << 47) && adjustedTime < (int64_t{1} << 47));
+
+    const int64_t exponent = (adjustedTime * 65536) / nHalfLife;
+
+    // ASERT requires arithmetic right shift for negative exponents.
+    static_assert(int64_t(-1) >> 1 == int64_t(-1),
+                  "ASERT requires arithmetic right shift");
+
+    int64_t shifts = exponent >> 16;
+    const uint16_t frac = uint16_t(exponent);
+
+    const uint32_t factor = 65536 + ((195766423245049ull * frac
+        + 971821376ull * frac * frac
+        + 5127ull * frac * frac * frac
+        + (1ull << 47)) >> 48);
+
+    // refTarget is below 2^224, so this multiplication fits in 256 bits.
+    arith_uint256 nextTarget = refTarget * factor;
+    shifts -= 16;
+
+    if (shifts <= 0) {
+        if (shifts <= -256) {
+            nextTarget = 0;
+        } else {
+            nextTarget >>= -shifts;
+        }
+    } else {
+        if (shifts >= 256) {
+            nextTarget = powLimit;
+        } else {
+            const arith_uint256 shifted = nextTarget << shifts;
+            nextTarget = ((shifted >> shifts) != nextTarget) ? powLimit : shifted;
+        }
+    }
+
+    if (nextTarget == 0) return arith_uint256{1};
+    if (nextTarget > powLimit) return powLimit;
+    return nextTarget;
+}
+
 unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params& params)
 {
     unsigned int nProofOfWorkLimit = UintToArith256(params.powLimit).GetCompact();
