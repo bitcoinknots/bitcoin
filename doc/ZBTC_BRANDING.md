@@ -5,32 +5,30 @@
 - Project name: **ZBTC**
 - Ticker: **ZBTC**
 
-## Official logo
+## Official symbol
 
-The official ZBTC logo is an orange coin with a gold rim and an integrated tilted emblem:
-- Black **Z**.
+The official ZBTC symbol is the owner-supplied interlocked emblem:
+- Solid orange circular background.
 - White Bitcoin-inspired **B**.
-- The letters remain merged as one emblem.
-- The ticker **ZBTC** appears beneath the emblem.
+- Bold black **Z** crossing and merging with the B.
+- No gold rim, metallic effects, or ticker lettering inside the symbol.
 
-Preserve the orange, gold, black, and white arrangement. Do not replace the merged emblem with a standalone Z or B, and do not separate the letters.
+Preserve the shape, overlap, and black/white color arrangement. Do not separate the letters or add text to the symbol.
 
 ## Color palette
 
 | Role | Color | Hex |
 |---|---|---|
-| Coin orange | Orange | `#F7931A` |
-| Rim | Gold | `#FFC83D` |
+| Orange field | Orange | `#F7931A` |
 | Z letter | Black | `#000000` |
 | B letter | White | `#FFFFFF` |
 
 ## Usage
 
-- Use the complete coin logo for primary project branding.
-- Use **ZBTC** as both the project name and ticker in public-facing project materials.
-- Keep strong contrast and preserve the merged Z/B silhouette.
-- Do not independently stretch, skew, recolor, or separate the letters.
+- Use the symbol alone as the primary project mark.
+- Write **ZBTC** separately wherever the project name or ticker is required.
+- Keep the circle and merged Z/B silhouette intact.
 
 ## Asset
 
-The editable vector artwork is maintained at [`assets/zb-logo.svg`](../assets/zb-logo.svg).
+The vector artwork is maintained at [`assets/zb-logo.svg`](../assets/zb-logo.svg).
