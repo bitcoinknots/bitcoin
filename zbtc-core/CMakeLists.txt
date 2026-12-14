@@ -27,17 +27,22 @@ elseif(MSVC)
     target_compile_options(zbtc_core_options INTERFACE /W4)
 endif()
 
+add_library(zbtc_core STATIC
+    src/bytes.c
+)
+target_include_directories(zbtc_core PUBLIC include)
+target_link_libraries(zbtc_core PUBLIC zbtc_core_options)
+
 add_executable(zbtc-node
     src/main.c
 )
-target_include_directories(zbtc-node PRIVATE include)
-target_link_libraries(zbtc-node PRIVATE zbtc_core_options)
+target_link_libraries(zbtc-node PRIVATE zbtc_core)
 
 if(BUILD_TESTING)
     add_executable(zbtc-core-tests
         tests/test_version.c
+        tests/test_bytes.c
     )
-    target_include_directories(zbtc-core-tests PRIVATE include)
-    target_link_libraries(zbtc-core-tests PRIVATE zbtc_core_options)
+    target_link_libraries(zbtc-core-tests PRIVATE zbtc_core)
     add_test(NAME zbtc-core-tests COMMAND zbtc-core-tests)
 endif()
