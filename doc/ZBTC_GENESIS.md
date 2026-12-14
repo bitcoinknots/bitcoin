@@ -32,7 +32,24 @@ The following values must be selected, generated, and reviewed:
 - Genesis block header and resulting hash.
 - Initial chain parameters and proof-of-work limit.
 - Exact representation and destination of the developer allocation.
-- Network magic, default P2P/RPC ports, and address encodings.
+### Provisional public testnet identity (for review; not mainnet parameters)
+
+The following isolated testnet values are proposed for implementation and collision checks. They are not finalized consensus parameters and must not be reused for mainnet.
+
+| Setting | Provisional value |
+|---|---|
+| Network name | `zb-testnet` |
+| P2P default port | `19445` |
+| RPC default port | `19446` (loopback/local access by default) |
+| P2P message-start bytes | `5a 42 54 54` (ASCII `ZBTT`) |
+| Base58 P2PKH version | `65` |
+| Base58 P2SH version | `66` |
+| Bech32/Bech32m human-readable part | `tzb` |
+| Data-directory suffix | `testnet-zb` |
+
+These values require checks against deployed networks and local service conventions, then unit/functional tests for address encoding, message framing, RPC isolation, and data-directory separation. The testnet must use its own genesis and must not inherit Bitcoin testnet genesis, seeds, checkpoints, or chain history. Mainnet identifiers, ports, address prefixes, and HRP remain TBD.
+
+- Mainnet network magic, ports, address encodings, and network identity (TBD).
 - Seed nodes, checkpoints (if used), and DNS seed policy.
 - AuxPoW chain identifier, activation policy, and validation rules.
 - Block target and ASERT parameters (anchor block, validated half-life; 2,400 seconds is only a simulation candidate; proof-of-work limit, fixed-point arithmetic, and timestamp rules).
