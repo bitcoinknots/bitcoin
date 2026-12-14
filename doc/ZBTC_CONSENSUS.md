@@ -102,6 +102,20 @@ Before implementation, the specification must define:
 
 No public network should activate dual-mode mining until these rules are deterministic, simulated under adversarial hash-rate and mode-switching scenarios, and covered by independent test vectors and multi-node tests.
 
+## 7. Network launch and activation policy
+
+The project owner has approved a **testnet-first launch strategy**. The initial public testnet is intended to exercise both native SHA-256d mining and Bitcoin AuxPoW merged mining. This approval is a launch-planning decision, not authorization to activate unfinished consensus code on mainnet.
+
+Mainnet activation is deferred until, at minimum:
+- Native and AuxPoW work accounting and difficulty behavior are fully specified.
+- Independent implementations or independent review confirm deterministic consensus behavior.
+- Consensus test vectors, fuzzing, adversarial mode-switching simulations, and multi-node interoperability tests pass.
+- Parent-chain reorganization behavior and AuxPoW trust assumptions are documented and tested.
+- Genesis parameters, network identifiers, address formats, ports, and upgrade/activation procedures are finalized.
+- A public testnet has operated long enough to expose practical propagation, stability, mining, and operational issues.
+
+Testnet parameters must be clearly separated from mainnet consensus parameters. Testnet coins have no promised monetary value. No mainnet launch date or readiness claim should be made solely because a testnet starts producing blocks.
+
 ## 6. Required test plan
 
 At minimum:
