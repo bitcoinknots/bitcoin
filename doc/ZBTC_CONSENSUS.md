@@ -85,7 +85,22 @@ ASERT adjusts the target based on observed timing relative to a schedule; it doe
 
 ## 5. Mining modes
 
-Whether ZBtc supports AuxPoW-only mining, native ZBtc proof-of-work, or both remains **TBD**. The choice affects security assumptions, miner software, pool infrastructure, and chain launch readiness.
+The project owner has approved a **dual-mode mining design direction**:
+
+- **Bitcoin merged mining (AuxPoW):** ZBtc may accept independently validated auxiliary proofs based on Bitcoin SHA-256d work.
+- **Native ZBtc mining:** ZBtc may also accept direct SHA-256d proof-of-work that does not depend on a Bitcoin parent block.
+
+This is an approved design direction, not an implemented feature or a finalized consensus rule. The protocol must define one deterministic difficulty and work-accounting model across both proof types. It must prevent either proof type from receiving disproportionate credit, enforce ZBtc's target independently, and specify how difficulty responds when the mix of native and auxiliary work changes.
+
+Before implementation, the specification must define:
+- Whether native and AuxPoW blocks share one target or use separately normalized targets.
+- The exact chainwork calculation and how work from each proof type is compared.
+- How ASERT measures elapsed time and accumulated work across mixed proof types.
+- Parent-header and parent-chain reorganization requirements for AuxPoW.
+- Rules for preventing a miner from switching proof modes to exploit target transitions.
+- Miner, pool, block-template, and stale-work behavior for both modes.
+
+No public network should activate dual-mode mining until these rules are deterministic, simulated under adversarial hash-rate and mode-switching scenarios, and covered by independent test vectors and multi-node tests.
 
 ## 6. Required test plan
 
