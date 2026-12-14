@@ -215,7 +215,7 @@ PartiallySignedTransaction ProcessPSBT(const std::string& psbt_string, const std
 
         CTransactionRef tx;
 
-        // First look in provided dependant transactions
+        // First look in provided dependent transactions
         if (prev_tx_map.contains(tx_in.prevout.hash)) {
             tx = prev_tx_map[tx_in.prevout.hash];
             // Sanity check it has an output
