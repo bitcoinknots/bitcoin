@@ -14,7 +14,9 @@ The current design goals are:
 - Use **SHA-256d (double SHA-256)** as the selected proof-of-work hash and pursue Bitcoin merged mining through a Namecoin-style AuxPoW compatibility design. The ZBtc chain ID, canonical proof serialization, and Bitcoin parent-chain trust/reorganization policy remain unassigned or unresolved.
 - Research a one-second target block interval without treating it as a guaranteed block cadence or instant finality.
 - Use ASERT as the selected difficulty-adjustment algorithm, subject to complete parameter specification, implementation, and testing. A 2,400-second (40-minute) half-life is the current evaluation candidate only; it is not yet a consensus constant.
-- Explore shielded transactions based on the Zcash Orchard protocol and Halo 2 proving system.
+- Explore shielded transactions inspired by the Zcash Orchard protocol and Halo 2 proving system.
+- Design a separate post-quantum security track (ZBTC-Q), evaluating NIST-standardized ML-DSA (FIPS 204) signatures and SLH-DSA (FIPS 205) as an alternative, with algorithm agility and a staged hybrid transition.
+- Treat post-quantum protection of shielded proofs, note encryption, key agreement, viewing keys, and wallet recovery as separate research requirements; Orchard/Halo 2 compatibility does not itself provide post-quantum security.
 - Maintain a transparent monetary policy with a hard maximum supply of **21,000,000 ZBtc**, **8 decimal places**, and a **60-year target issuance period**.
 
 These are design goals and confirmed monetary design choices. They are **not implemented features** merely because they appear in this document or in the repository description.
@@ -36,9 +38,10 @@ The implementation should be divided into independently reviewable areas:
 
 1. **Base chain:** Bitcoin Knots-derived node, UTXO validation, P2P networking, storage, and RPC.
 2. **Consensus and mining:** ZBtc chain parameters, block validation, difficulty adjustment, and any AuxPoW validation.
-3. **Privacy subsystem:** Orchard-compatible shielded transaction protocol, proof verification, note encryption, wallet scanning, and accounting.
-4. **Wallet and tooling:** key management, transparent and shielded addresses, transaction construction, backup and recovery.
-5. **Infrastructure:** mining pool support, explorers, bootstrap nodes, release engineering, monitoring, and reproducible builds.
+3. **Privacy subsystem:** Zcash Orchard-inspired shielded transaction protocol, Halo 2 proof verification, note encryption, wallet scanning, and accounting.
+4. **Post-quantum security (ZBTC-Q):** post-quantum signature schemes, address/key formats, transaction authorization, validator or software-signing use where applicable, hybrid migration, algorithm agility, and a separate assessment of shielded-system cryptographic assumptions.
+5. **Wallet and tooling:** key management, transparent and shielded addresses, transaction construction, backup and recovery.
+6. **Infrastructure:** mining pool support, explorers, bootstrap nodes, release engineering, monitoring, and reproducible builds.
 
 No subsystem should be represented as production-ready until it has implementation, tests, security review, and documented activation rules.
 
@@ -72,6 +75,8 @@ The following must be resolved before a production genesis block or consensus re
 - Exact AuxPoW commitment/proof format, chain identifier, parent/auxiliary target relationship, and miner/pool integration details for SHA-256d merged mining.
 - Whether non-merged ZBtc mining is supported.
 - AuxPoW format, chain identifier, commitment rules, and activation height.
-- Shielded transaction activation and Orchard compatibility target.
+- Shielded transaction activation and exact Orchard compatibility/adaptation target.
+- ZBTC-Q signature parameter set, transaction encoding, address/key versioning, hybrid verification rules, migration and activation policy.
+- Post-quantum assessment and replacement strategy for shielded proof-system assumptions, note encryption, key agreement, and wallet viewing/recovery keys.
 - Network magic, ports, address encodings, genesis parameters, and bootstrap strategy.
 - Wallet scope and supported platforms.
