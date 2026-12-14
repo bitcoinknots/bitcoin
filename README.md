@@ -4,26 +4,40 @@
   <img src="assets/zb-logo.svg" alt="ZBtc official logo" width="220">
 </p>
 
-<p align="center"><strong>Experimental Bitcoin-derived cryptocurrency project.</strong></p>
+<p align="center"><strong>Power to the Network. Opportunity for Everyone.</strong></p>
 
-ZBtc is an experimental project based on the Bitcoin Knots codebase. Consensus changes and network parameters must be reviewed, implemented, and tested before any production or mainnet claims are made.
+ZBtc is an independent cryptocurrency project focused on building a secure, open, and accessible blockchain network.
 
-## Project identity
+> **Project status:** Experimental development. Network parameters, consensus rules, mining, wallet functionality, and other protocol features must not be considered production-ready until they are implemented, reviewed, and tested.
 
-The official ZBtc mark combines a black **Z** with a white Bitcoin-inspired **B** inside an orange circle. The approved design is maintained in [assets/zb-logo.svg](assets/zb-logo.svg), with usage rules in [doc/ZBTC_BRANDING.md](doc/ZBTC_BRANDING.md).
+## The ZBtc identity
 
-## Upstream foundation
+ZBtc has its own name, visual identity, and development roadmap. Its official symbol combines a black **Z** with a white **B** in one tilted emblem on an orange circular background.
 
-This repository is based on [Bitcoin Knots](https://bitcoinknots.org/), which connects to the Bitcoin peer-to-peer network to download and validate blocks and transactions and includes wallet and graphical-interface components.
+- **Project name:** ZBtc
+- **Ticker:** ZB
+- **Official logo:** [assets/zb-logo.svg](assets/zb-logo.svg)
+- **Brand guidelines:** [doc/ZBTC_BRANDING.md](doc/ZBTC_BRANDING.md)
 
-For upstream Bitcoin Knots documentation, see the [doc folder](/doc).
+The logo and brand colors must remain consistent across the website, wallet, explorer, documentation, and other project materials.
 
-## Development and testing
+## Project development
 
-This is security-critical cryptocurrency software. Consensus changes require specification, implementation review, deterministic tests, and independent validation. Do not treat experimental code or design documents as production-ready network functionality.
+The ZBtc protocol is under active design and implementation. Consensus changes and network parameters require:
+- A written protocol specification.
+- Careful implementation and security review.
+- Deterministic unit and integration tests.
+- Independent validation before any production release.
 
-For the inherited Bitcoin Knots testing guidance, see [src/test/README.md](/src/test/README.md) and the [functional test suite](/test).
+Features described in design documents are proposals until their implementation and tests are complete.
+
+## Repository structure
+
+- `src/` — protocol and application source code.
+- `doc/` — technical specifications and project documentation.
+- `test/` — automated and functional tests.
+- `assets/` — official project visual assets.
 
 ## License
 
-This repository retains the upstream license and notices. See [COPYING](COPYING) for the applicable license text.
+See [COPYING](COPYING) for the license and required notices applicable to this repository.
