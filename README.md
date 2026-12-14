@@ -1,27 +1,25 @@
-# ZBtc
+# ZBTC
 
 <p align="center">
-  <img src="assets/zb-logo.svg" alt="ZBtc official logo" width="220">
+  <img src="assets/zb-logo.svg" alt="Official ZBTC logo" width="280">
 </p>
 
-ZBtc is an experimental cryptocurrency project based on the Bitcoin Knots codebase, with its own project identity, protocol design, and development roadmap.
+ZBTC is an experimental cryptocurrency project based on the Bitcoin Knots codebase, with its own project identity, protocol design, and development roadmap.
 
 > **Project status:** Experimental development. Consensus rules, network parameters, mining, wallet functionality, and other protocol features must not be considered production-ready until implemented, reviewed, and tested.
 
 ## Official identity
 
-The official ZBtc symbol combines a black **Z** with a white Bitcoin-inspired **B** in one tilted emblem on an orange circular background.
-
-- **Project name:** ZBtc
+- **Project name:** ZBTC
 - **Ticker:** ZBTC
 - **Official logo:** [assets/zb-logo.svg](assets/zb-logo.svg)
 - **Brand guidelines:** [doc/ZBTC_BRANDING.md](doc/ZBTC_BRANDING.md)
 
-Use the approved ZBtc logo consistently across project documentation, software interfaces, and other official materials.
+The official mark is an orange coin with a gold rim, featuring the integrated tilted black Z and white Bitcoin-inspired B, with the **ZBTC** ticker beneath the emblem.
 
 ## Development
 
-ZBtc is under development. Protocol changes require:
+ZBTC is under development. Protocol changes require:
 - A written specification.
 - Careful implementation and security review.
 - Deterministic unit and integration tests.
