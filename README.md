@@ -1,74 +1,72 @@
-Bitcoin Knots
-=============
+# ZBTC
 
-https://bitcoinknots.org
+<p align="center">
+  <img src="assets/zbtc-symbol.svg" alt="Official ZBTC logo" width="280">
+</p>
 
-For an immediately usable, binary version of the Bitcoin Knots software, see
-the website.
+ZBTC is an independent Bitcoin-derived proof-of-work blockchain designed to combine native SHA-256d mining, Bitcoin merged-mining compatibility, a fixed maximum supply of 21,000,000 ZBTC, Zcash-inspired shielded transactions, and a post-quantum cryptography roadmap.
 
-What is Bitcoin Knots?
-----------------------
+ZBTC aims to provide an independent network with transparent and shielded payment capabilities. Its privacy research is based on the Zcash Orchard design and the Halo 2 proving system, while its post-quantum security work is a separate protocol track intended to protect transaction authorization and key-management mechanisms using standardized post-quantum cryptography.
 
-Bitcoin Knots connects to the Bitcoin peer-to-peer network to download and fully
-validate blocks and transactions. It also includes a wallet and graphical user
-interface, which can be optionally built.
+Native mining and Bitcoin merged mining are intended to be complementary ways to contribute proof of work to ZBTC. The project also intends to support privacy-preserving transactions without making shielded functionality mandatory for every user.
 
-Further information about Bitcoin Knots is available in the [doc folder](/doc).
+> **Project status:** ZBTC is experimental and under development. SHA-256d, merged mining, shielded transactions, Orchard/Halo 2 integration, and post-quantum cryptography are design goals unless explicitly identified as implemented, reviewed, and tested. The project does not currently claim quantum resistance or production-ready privacy.
 
-License
--------
+## Core design goals
 
-Bitcoin Knots is released under the terms of the MIT license. See [COPYING](COPYING) for more
-information or see https://opensource.org/licenses/MIT.
+- **Independent blockchain:** A standalone proof-of-work network, not an ERC-20 or BEP-20 token.
+- **Proof of work:** Native SHA-256d mining.
+- **Bitcoin merged mining:** Research and implementation of Bitcoin-compatible AuxPoW merged mining alongside native mining.
+- **Monetary policy:** Maximum supply of 21,000,000 ZBTC, with the detailed issuance rules specified in the design documents.
+- **Shielded privacy:** Research and adaptation of Zcash Orchard-inspired shielded transactions, zero-knowledge proofs, encrypted payment notes, and wallet scanning.
+- **Zero-knowledge proving:** Halo 2 is the current proving-system research direction for shielded transaction validity.
+- **Post-quantum security (ZBTC-Q):** A protocol-wide migration plan for quantum-resistant signatures, key formats, wallet support, and relevant secure key-establishment mechanisms. ML-DSA (FIPS 204) is the primary signature candidate and SLH-DSA (FIPS 205) is the hash-based alternative under evaluation.
+- **Crypto agility and hybrid transition:** Design for algorithm agility and a staged hybrid transition, subject to explicit protocol specifications, security review, and consensus activation.
 
-Development Process
--------------------
+## Privacy and post-quantum security
 
-Development generally takes place using pull requests opened on the
-[Bitcoin Knots GitHub](https://github.com/bitcoinknots/bitcoin) for review and consideration.
-When accepted, you are expected to maintain the submitted branch in your own
-repository, and it will be automatically merged into new releases of Knots.
+ZBTC's privacy roadmap and post-quantum roadmap are related but distinct security efforts. Orchard/Halo 2-inspired shielded transactions do not automatically become post-quantum secure by using a post-quantum transaction signature. The shielded proof system, curve assumptions, note encryption, key agreement, viewing keys, and wallet recovery design each require separate cryptographic analysis and a migration plan.
 
-Most development communication occurs [on the Bitcoin Knots Discord](https://discord.gg/MwrrcAEgP8).
+The project will not claim end-to-end post-quantum protection until every relevant cryptographic component has been reviewed and the complete design has been implemented and independently assessed.
 
-Testing
--------
+## Technical foundation
 
-Testing and code review is the bottleneck for development; we get more pull
-requests than we can review and test on short notice. Please be patient and help out by testing
-other people's pull requests, and remember this is a security-critical project where any mistake might cost people
-lots of money.
+ZBTC's initial codebase is derived from Bitcoin Knots. The project is developing its own network identity, protocol specifications, consensus parameters, privacy subsystem, and post-quantum security architecture. Required upstream license and copyright notices are retained.
 
-### Automated Testing
+## Official identity
 
-Developers are strongly encouraged to write [unit tests](src/test/README.md) for new code, and to
-submit new unit tests for old code. Unit tests can be compiled and run
-(assuming they weren't disabled during the generation of the build system) with: `ctest`. Further details on running
-and extending unit tests can be found in [/src/test/README.md](/src/test/README.md).
+- **Project name:** ZBTC
+- **Ticker:** ZBTC
+- **Official logo:** [assets/zbtc-symbol.svg](assets/zbtc-symbol.svg)
+- **Brand guidelines:** [doc/ZBTC_BRANDING.md](doc/ZBTC_BRANDING.md)
 
-There are also [regression and integration tests](/test), written
-in Python.
-These tests can be run (if the [test dependencies](/test) are installed) with: `build/test/functional/test_runner.py`
-(assuming `build` is your build directory).
+The official symbol is the integrated black Z and white Bitcoin-inspired B on a solid orange circular field. The symbol contains no ticker lettering or gold rim.
 
-The CI (Continuous Integration) systems make sure that every pull request is built for Windows, Linux, and macOS,
-and that unit/sanity tests are run automatically.
+## Mainnet readiness
 
-### Manual Quality Assurance (QA) Testing
+A source audit of the inherited Bitcoin network parameters and remaining ZBTC launch blockers is available in [doc/ZBTC_MAINNET_READINESS_AUDIT.md](doc/ZBTC_MAINNET_READINESS_AUDIT.md). The current inherited Bitcoin genesis and network settings are not ZBTC Mainnet parameters.
 
-Changes should be tested by somebody other than the developer who wrote the
-code. This is especially important for large or high-risk changes. It is useful
-to add a test plan to the pull request description if testing the changes is
-not straightforward.
+## Developer allocation
 
-Translations
-------------
+The 1,100,000 ZBTC developer allocation is intended for a dedicated wallet controlled by the developer, with no protocol lock or vesting. Its spendable initialization mechanism and wallet requirements are documented in [doc/ZBTC_DEVELOPER_ALLOCATION.md](doc/ZBTC_DEVELOPER_ALLOCATION.md). This is a design requirement, not a claim that the wallet or on-chain allocation has already been created.
 
-Changes to translations as well as new translations can be submitted to
-[Bitcoin Core's Transifex page](https://explore.transifex.com/bitcoin/bitcoin/).
+## Development
 
-Translations are periodically pulled from Transifex and merged into the git repository. See the
-[translation process](doc/translation_process.md) for details on how this works.
+Protocol changes require:
+- A written specification.
+- Careful implementation and security review.
+- Deterministic unit and integration tests.
+- Independent validation before any production release.
 
-**Important**: We do not accept translation changes as GitHub pull requests because the next
-pull from Transifex would automatically overwrite them again.
+Features described in design documents are proposals until their implementation and tests are complete.
+
+## Repository structure
+
+- `src/` — protocol and application source code.
+- `doc/` — technical specifications and project documentation.
+- `test/` — automated and functional tests.
+- `assets/` — official project visual assets.
+
+## License
+
+See [COPYING](COPYING) for the license and required notices applicable to this repository.

@@ -2,6 +2,7 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
+#include <arith_uint256.h>
 #include <chain.h>
 #include <chainparams.h>
 #include <pow.h>
@@ -263,6 +264,38 @@ BOOST_AUTO_TEST_CASE(powchange_permitted_difficulty_transition)
     beyond_window.SetCompact(fork_nbits);
     beyond_window <<= 3;
     BOOST_CHECK(!PermittedDifficultyTransition(params, boundary_height, tip_nbits, beyond_window.GetCompact()));
+}
+
+
+BOOST_AUTO_TEST_CASE(asert_target_schedule_and_half_life)
+{
+    arith_uint256 ref_target{1};
+    ref_target <<= 200;
+    arith_uint256 pow_limit{1};
+    pow_limit <<= 223;
+
+    // At the exact scheduled time, the anchor target is unchanged.
+    BOOST_CHECK(CalculateASERTTarget(ref_target, 1, 11, 10, pow_limit, 2400) == ref_target);
+
+    // A one-half-life delay doubles the target (halves the difficulty).
+    arith_uint256 doubled = ref_target << 1;
+    BOOST_CHECK(CalculateASERTTarget(ref_target, 1, 2411, 10, pow_limit, 2400) == doubled);
+
+    // A one-half-life lead halves the target (doubles the difficulty).
+    arith_uint256 halved = ref_target >> 1;
+    BOOST_CHECK(CalculateASERTTarget(ref_target, 1, -2389, 10, pow_limit, 2400) == halved);
+}
+
+BOOST_AUTO_TEST_CASE(asert_target_clamps_to_pow_limit_and_minimum)
+{
+    arith_uint256 pow_limit{1};
+    pow_limit <<= 223;
+    const arith_uint256 near_limit = pow_limit >> 1;
+
+    BOOST_CHECK(CalculateASERTTarget(near_limit, 1, 2411, 10, pow_limit, 2400) == pow_limit);
+
+    const arith_uint256 one{1};
+    BOOST_CHECK(CalculateASERTTarget(one, 1, -2389, 10, pow_limit, 2400) == one);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
