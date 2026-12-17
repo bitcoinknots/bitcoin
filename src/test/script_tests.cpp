@@ -2456,9 +2456,12 @@ BOOST_AUTO_TEST_CASE(key_recording_signature_checker)
         BOOST_CHECK_EQUAL(answer, recorder.CheckLockTime(CScriptNum{1}));
         BOOST_CHECK_EQUAL(answer, recorder.CheckSequence(CScriptNum{1}));
         BOOST_CHECK_EQUAL(keys.size(), answer ? 2U : 0U);
+        // the signatures that verified are noted as well, and only those
+        BOOST_CHECK_EQUAL(keys.sigs.size(), answer ? 1U : 0U);
         if (answer) {
             BOOST_CHECK(keys.count(key));
             BOOST_CHECK(keys.count(xonly));
+            BOOST_CHECK(keys.sigs.count(sig));
         }
     }
 
@@ -2473,6 +2476,16 @@ BOOST_AUTO_TEST_CASE(key_recording_signature_checker)
         BOOST_CHECK(recorder.CheckECDSASignature(sig, k, code, SigVersion::WITNESS_V0));
     }
     BOOST_CHECK_EQUAL(keys.size(), size_t{MAX_PUBKEYS_PER_MULTI_A});
+    // one signature checked against every key is one recorded signature
+    BOOST_CHECK_EQUAL(keys.sigs.size(), 1U);
+    // distinct signatures are capped like the keys
+    for (unsigned int i{0}; i < MAX_PUBKEYS_PER_MULTI_A + 10; ++i) {
+        std::vector<unsigned char> s(72, 1);
+        s[1] = i & 0xff;
+        s[2] = i >> 8;
+        BOOST_CHECK(recorder.CheckECDSASignature(s, key, code, SigVersion::WITNESS_V0));
+    }
+    BOOST_CHECK_EQUAL(keys.sigs.size(), size_t{MAX_PUBKEYS_PER_MULTI_A});
 
     // The signature hash rules reach the wrapped checker as given, and a key is noted under either set.
     for (const SighashRules accepted : {SighashRules::LEGACY, SighashRules::UNIFIED}) {
