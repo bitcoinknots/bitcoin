@@ -6,15 +6,26 @@
 #include <consensus/amount.h>
 #include <policy/feerate.h>
 #include <tinyformat.h>
+#include <util/overflow.h>
 
 #include <cmath>
+#include <limits>
 
 CFeeRate::CFeeRate(const CAmount& nFeePaid, uint32_t num_bytes)
 {
     const int64_t nSize{num_bytes};
 
     if (nSize > 0) {
-        nSatoshisPerK = nFeePaid * 1000 / nSize;
+        // Divide first, so that a fee near the largest amount saturates and does not overflow.
+        const int64_t whole{nFeePaid / nSize};
+        const int64_t rest{nFeePaid % nSize};
+        if (whole > std::numeric_limits<int64_t>::max() / 1000) {
+            nSatoshisPerK = std::numeric_limits<int64_t>::max();
+        } else if (whole < std::numeric_limits<int64_t>::min() / 1000) {
+            nSatoshisPerK = std::numeric_limits<int64_t>::min();
+        } else {
+            nSatoshisPerK = SaturatingAdd(whole * 1000, rest * 1000 / nSize);
+        }
     } else {
         nSatoshisPerK = 0;
     }

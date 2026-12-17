@@ -8,6 +8,7 @@
 #include <chain.h>
 #include <coins.h>
 #include <common/system.h>
+#include <consensus/amount.h>
 #include <consensus/consensus.h>
 #include <consensus/tx_verify.h>
 #include <consensus/validation.h>
@@ -1035,22 +1036,26 @@ void CTxMemPool::PrioritiseTransaction(const uint256& hash, double dPriorityDelt
         LOCK(cs);
         std::pair<double, CAmount> &deltas = mapDeltas[hash];
         deltas.first += dPriorityDelta;
-        deltas.second = SaturatingAdd(deltas.second, nFeeDelta);
+        const CAmount old_delta{deltas.second};
+        // Keep the total delta within the money range, so that fee sums over
+        // ancestors and descendants can't overflow.
+        deltas.second = std::clamp(SaturatingAdd(deltas.second, nFeeDelta), -MAX_MONEY, MAX_MONEY);
+        const CAmount applied_delta{deltas.second - old_delta};
         txiter it = mapTx.find(hash);
         if (it != mapTx.end()) {
-            mapTx.modify(it, [&nFeeDelta](CTxMemPoolEntry& e) { e.UpdateModifiedFee(nFeeDelta); });
+            mapTx.modify(it, [&applied_delta](CTxMemPoolEntry& e) { e.UpdateModifiedFee(applied_delta); });
 
             // Now update all ancestors' modified fees with descendants
             auto ancestors{AssumeCalculateMemPoolAncestors(__func__, *it, Limits::NoLimits(), /*fSearchForParents=*/false)};
             for (txiter ancestorIt : ancestors) {
-                mapTx.modify(ancestorIt, [=](CTxMemPoolEntry& e){ e.UpdateDescendantState(0, nFeeDelta, 0);});
+                mapTx.modify(ancestorIt, [=](CTxMemPoolEntry& e){ e.UpdateDescendantState(0, applied_delta, 0);});
             }
             // Now update all descendants' modified fees with ancestors
             setEntries setDescendants;
             CalculateDescendants(it, setDescendants);
             setDescendants.erase(it);
             for (txiter descendantIt : setDescendants) {
-                mapTx.modify(descendantIt, [=](CTxMemPoolEntry& e){ e.UpdateAncestorState(0, nFeeDelta, 0, 0); });
+                mapTx.modify(descendantIt, [=](CTxMemPoolEntry& e){ e.UpdateAncestorState(0, applied_delta, 0, 0); });
             }
             ++nTransactionsUpdated;
         }

@@ -85,6 +85,17 @@ BOOST_AUTO_TEST_CASE(GetFeeTest)
     BOOST_CHECK(CFeeRate(CAmount(27), 789) == CFeeRate(34));
     // Maximum size in bytes, should not crash
     CFeeRate(MAX_MONEY, std::numeric_limits<uint32_t>::max()).GetFeePerK();
+    // A fee near the largest amount saturates, and is exact wherever the result fits
+    const CAmount max_amount{std::numeric_limits<CAmount>::max()};
+    const CAmount min_amount{std::numeric_limits<CAmount>::min()};
+    BOOST_CHECK(CFeeRate(max_amount, 1) == CFeeRate(max_amount));
+    BOOST_CHECK(CFeeRate(min_amount, 1) == CFeeRate(min_amount));
+    BOOST_CHECK(CFeeRate(max_amount, 999) == CFeeRate(max_amount));
+    BOOST_CHECK(CFeeRate(max_amount, 1000) == CFeeRate(max_amount));
+    BOOST_CHECK(CFeeRate(min_amount, 1000) == CFeeRate(min_amount));
+    BOOST_CHECK(CFeeRate(max_amount, 2000) == CFeeRate(CAmount{4611686018427387903}));
+    BOOST_CHECK(CFeeRate(-max_amount, 2000) == CFeeRate(CAmount{-4611686018427387903}));
+    BOOST_CHECK(CFeeRate(3 * MAX_MONEY, 100) == CFeeRate(30 * MAX_MONEY));
 
     // check multiplication operator
     // check multiplying by zero
