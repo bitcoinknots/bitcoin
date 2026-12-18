@@ -36,6 +36,7 @@
 #include <functional>
 #include <map>
 #include <string>
+#include <tuple>
 
 #include <boost/test/unit_test.hpp>
 
@@ -1541,6 +1542,38 @@ BOOST_AUTO_TEST_CASE(bpub_bytes)
     BOOST_CHECK_EQUAL(BPUBBytes(CTransaction{nop}), nop_script.size());
     nop.vin[0].scriptWitness.stack.back()[nop_script.size() - 2] = OP_16;
     BOOST_CHECK_EQUAL(BPUBBytes(CTransaction{nop}), 0U);
+    // Opcodes around the multisig do not hide it: BPUB "padv3" appends OP_1 OP_EQUAL (as mined on
+    // mainnet), and the multisig can also follow other opcodes or verify instead of check
+    const auto padded_bytes = [&](const CScript& prefix, const CScript& suffix, bool verify) {
+        CMutableTransaction padded;
+        AddBpubInputs(padded, v5, 31, 10, control);
+        size_t total{0};
+        for (auto& txin : padded.vin) {
+            auto& script{txin.scriptWitness.stack.back()};
+            if (verify) script.back() = OP_CHECKMULTISIGVERIFY;
+            script.insert(script.begin(), prefix.begin(), prefix.end());
+            script.insert(script.end(), suffix.begin(), suffix.end());
+            total += script.size();
+        }
+        return std::pair{BPUBBytes(CTransaction{padded}), total};
+    };
+    for (const auto& [prefix, suffix, verify] : std::vector<std::tuple<CScript, CScript, bool>>{
+             {CScript{}, CScript() << OP_1 << OP_EQUAL, false},
+             {CScript() << OP_0 << OP_DROP, CScript{}, false},
+             {CScript() << OP_0 << OP_DROP, CScript() << OP_1 << OP_EQUAL, false},
+             {CScript{}, CScript() << OP_1, true},
+             {CScript() << OP_1 << OP_DROP, CScript() << OP_1, true},
+         }) {
+        const auto [got, total] = padded_bytes(prefix, suffix, verify);
+        BOOST_CHECK_EQUAL(got, total);
+    }
+    // ...but padding does not make other scripts BPUB
+    {
+        CMutableTransaction padded_honest;
+        const CScript multisig{CScript() << OP_1 << other << control << OP_2 << OP_CHECKMULTISIG << OP_1 << OP_EQUAL};
+        padded_honest.vin.emplace_back().scriptWitness.stack = {{}, std::vector<unsigned char>(72, 1), {multisig.begin(), multisig.end()}};
+        BOOST_CHECK_EQUAL(BPUBBytes(CTransaction{padded_honest}), 0U);
+    }
     // A key count the script does not have, or a witness that is only the script, is not BPUB
     CMutableTransaction miscounted;
     AddBpubInputs(miscounted, v5, 31, 14, control);

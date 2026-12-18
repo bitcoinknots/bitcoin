@@ -752,11 +752,13 @@ static bool IsBPUBHeader(const std::vector<unsigned char>& head)
 size_t BPUBBytes(const CTransaction& tx)
 {
     // Spam can be pushed as the keys of a 1-of-N multisig, since nothing checks the other keys
-    // once the last one signs. Inputs whose witness ends in such a script with the same last key
-    // are joined in input order, taking each key but the last less its first and last bytes, and
-    // counted when the result opens with a known spam header. Keys are taken both as pushes of
-    // any size but OP_0, with N as any opcode valued 0x50 + N, and as compressed keys with OP_N
-    // only, skipping any other input.
+    // once the last one signs. Inputs whose witness ends in a script holding such a multisig with
+    // the same last key are joined in input order, taking each key but the last less its first and
+    // last bytes, and counted when the result opens with a known spam header. Keys are taken both
+    // as pushes of any size but OP_0, with N as any opcode valued 0x50 + N, and as compressed keys
+    // with OP_N only, skipping any other input. The multisig may sit anywhere in the script and
+    // be either OP_CHECKMULTISIG or OP_CHECKMULTISIGVERIFY: opcodes around it (as in BPUB's
+    // "padv3" `OP_1 OP_EQUAL` suffix) change nothing about the data it carries.
     struct Input {
         std::vector<unsigned char> control, head;
         bool compressed_keys;
@@ -768,23 +770,35 @@ size_t BPUBBytes(const CTransaction& tx)
         const auto& stack{txin.scriptWitness.stack};
         if (stack.size() < 2) continue;
         const CScript script(stack.back().begin(), stack.back().end());
+        // The 1-of-N multisig starting at `it`, just past its OP_1, if there is one.
+        const auto multisig_at = [&](CScript::const_iterator it) -> std::optional<Input> {
+            opcodetype opcode;
+            Input input{{}, {}, true, script.size()};
+            size_t keys{0};
+            bool parsed;
+            while ((parsed = script.GetOp(it, opcode, push_data)) && opcode > OP_0 && opcode <= OP_PUSHDATA4) {
+                if (keys++ && input.head.size() < 10 && input.control.size() > 2) {
+                    input.head.insert(input.head.end(), input.control.begin() + 1, input.control.begin() + 1 + std::min(10 - input.head.size(), input.control.size() - 2));
+                }
+                input.compressed_keys &= push_data.size() == CPubKey::COMPRESSED_SIZE;
+                input.control.swap(push_data);
+            }
+            if (!parsed || keys < 2 || static_cast<size_t>(opcode) != 0x50 + keys) return std::nullopt;
+            input.compressed_keys &= keys <= 16;
+            if (!script.GetOp(it, opcode) || (opcode != OP_CHECKMULTISIG && opcode != OP_CHECKMULTISIGVERIFY)) return std::nullopt;
+            return input;
+        };
+        // Each OP_1 opcode is a possible start. A failed try stops at the first non-push after it,
+        // and an OP_1 is not a push, so the walk stays linear in the script size.
         CScript::const_iterator it{script.begin()};
         opcodetype opcode;
-        if (!script.GetOp(it, opcode) || opcode != OP_1) continue;
-        Input input{{}, {}, true, script.size()};
-        size_t keys{0};
-        bool parsed;
-        while ((parsed = script.GetOp(it, opcode, push_data)) && opcode > OP_0 && opcode <= OP_PUSHDATA4) {
-            if (keys++ && input.head.size() < 10 && input.control.size() > 2) {
-                input.head.insert(input.head.end(), input.control.begin() + 1, input.control.begin() + 1 + std::min(10 - input.head.size(), input.control.size() - 2));
+        while (script.GetOp(it, opcode)) {
+            if (opcode != OP_1) continue;
+            if (auto input{multisig_at(it)}) {
+                inputs.push_back(std::move(*input));
+                break;
             }
-            input.compressed_keys &= push_data.size() == CPubKey::COMPRESSED_SIZE;
-            input.control.swap(push_data);
         }
-        if (!parsed || keys < 2 || static_cast<size_t>(opcode) != 0x50 + keys) continue;
-        input.compressed_keys &= keys <= 16;
-        if (!script.GetOp(it, opcode) || opcode != OP_CHECKMULTISIG || it != script.end()) continue;
-        inputs.push_back(std::move(input));
     }
 
     std::stable_sort(inputs.begin(), inputs.end(), [](const Input& a, const Input& b) { return a.control < b.control; });
